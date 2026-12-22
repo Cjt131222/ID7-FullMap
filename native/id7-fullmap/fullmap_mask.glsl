@@ -1,7 +1,7 @@
 
 /* SPDX-License-Identifier: MPL-2.0
  * ID7-FullMap
- * Adaptive contour mask v0.3.0-dev
+ * Adaptive contour mask v0.3.1-dev
  * Offline prototype only.
  */
 
@@ -47,11 +47,11 @@ float previewMask(vec2 uv)
 
 float fullmapMask(vec2 uv)
 {
-    if (!VEHICLE_RENDERING_ENABLED ||
-        !FACTORY_GAUGES_VERIFIED)
-    {
+    if (!VEHICLE_RENDERING_ENABLED)
         return 0.0;
-    }
+
+    if (!FACTORY_GAUGES_VERIFIED)
+        return 0.0;
 
     return previewMask(uv);
 }
