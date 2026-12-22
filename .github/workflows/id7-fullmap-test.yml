@@ -33,3 +33,55 @@ jobs:
 
       - name: Validate adaptive mask and fallback
         run: node native/id7-fullmap/fullmap-mask.js
+
+      - name: Install GLSL shader compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+          glslangValidator --version
+
+      - name: Prepare shader compilation test
+        run: |
+          mkdir -p /tmp/id7-fullmap
+
+          {
+            echo '#version 100'
+            cat native/id7-fullmap/fullmap_mask.glsl
+
+            cat <<'EOF'
+
+          varying vec2 v_uv;
+
+          void main()
+          {
+              float alpha = previewMask(v_uv);
+              gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
+          }
+          EOF
+          } > /tmp/id7-fullmap/preview.frag
+
+          {
+            echo '#version 100'
+            cat native/id7-fullmap/fullmap_mask.glsl
+
+            cat <<'EOF'
+
+          varying vec2 v_uv;
+
+          void main()
+          {
+              float alpha = fullmapMask(v_uv);
+              gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
+          }
+          EOF
+          } > /tmp/id7-fullmap/production.frag
+
+      - name: Compile preview shader
+        run: |
+          glslangValidator -S frag /tmp/id7-fullmap/preview.frag
+          echo "PASS: Preview shader compilation"
+
+      - name: Compile protected shader
+        run: |
+          glslangValidator -S frag /tmp/id7-fullmap/production.frag
+          echo "PASS: Protected shader compilation"
