@@ -1,3 +1,4 @@
+
 name: ID7 FullMap Tests
 
 on:
@@ -29,3 +30,6 @@ jobs:
 
       - name: Validate fullscreen mask
         run: node native/id7-fullmap/test_mask.js
+
+      - name: Validate adaptive mask and fallback
+        run: node native/id7-fullmap/fullmap-mask.js
