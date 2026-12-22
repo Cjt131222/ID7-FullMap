@@ -21,4 +21,6 @@ jobs:
         with:
           node-version: '22'
       - name: Validate FullMap layout
-        run: node native/id7-fullmap/fullmap.js
+        run: |
+  node native/id7-fullmap/fullmap.js
+  node native/id7-fullmap/test_mask.js
