@@ -1,0 +1,47 @@
+name: Deploy ID7 FullMap Preview
+
+on:
+  push:
+    branches:
+      - Fullscreen-dev
+    paths:
+      - 'native/id7-fullmap/preview.html'
+      - '.github/workflows/id7-fullmap-preview.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare preview
+        run: |
+          mkdir -p site
+          cp native/id7-fullmap/preview.html site/index.html
+
+      - name: Upload preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
