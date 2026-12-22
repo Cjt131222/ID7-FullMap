@@ -1,0 +1,24 @@
+name: ID7 FullMap Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Fullscreen-dev
+    paths:
+      - 'native/id7-fullmap/**'
+      - '.github/workflows/id7-fullmap-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate FullMap layout
+        run: node native/id7-fullmap/fullmap.js
