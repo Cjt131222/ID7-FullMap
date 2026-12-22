@@ -1,0 +1,105 @@
+ 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID7 FullMap Preview</title>
+<style>
+body {
+  background: #101010;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 20px;
+}
+svg {
+  width: 100%;
+  max-width: 1920px;
+  background: #101820;
+  border: 1px solid #444;
+  border-radius: 12px;
+}
+button {
+  padding: 12px 20px;
+  margin: 10px;
+  background: #333;
+  color: white;
+  border: 1px solid #666;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body>
+
+<h2>ID7 FullMap - Development Preview</h2>
+
+<svg viewBox="0 0 1920 720">
+<defs>
+  <pattern id="roads" width="220" height="160"
+    patternUnits="userSpaceOnUse"
+    patternTransform="rotate(-25)">
+    <rect width="220" height="160" fill="#19272e"/>
+    <path d="M0 40 H220 M0 120 H220 M60 0 V160 M170 0 V160"
+      stroke="#43515a" stroke-width="8"/>
+  </pattern>
+
+  <linearGradient id="fade">
+    <stop offset="0%" stop-color="black" stop-opacity="0.95"/>
+    <stop offset="28%" stop-color="black" stop-opacity="0.15"/>
+    <stop offset="50%" stop-color="black" stop-opacity="0"/>
+    <stop offset="72%" stop-color="black" stop-opacity="0.15"/>
+    <stop offset="100%" stop-color="black" stop-opacity="0.95"/>
+  </linearGradient>
+</defs>
+
+<rect width="1920" height="720" fill="#101010"/>
+
+<g id="map">
+  <rect width="1920" height="720" fill="url(#roads)"/>
+  <path d="M960 720 L960 470 L1150 290 L1150 0"
+    fill="none" stroke="#168cff" stroke-width="22"/>
+  <polygon points="960,415 930,485 960,470 990,485"
+    fill="#fff" stroke="#168cff" stroke-width="6"/>
+</g>
+
+<rect id="mask" width="1920" height="720" fill="url(#fade)"/>
+
+<g fill="white" font-family="Arial">
+  <path d="M420 65 L160 170 L80 360 L160 550 L420 650"
+    fill="none" stroke="#d5d5d5" stroke-width="7"/>
+  <path d="M1500 65 L1760 170 L1840 360 L1760 550 L1500 650"
+    fill="none" stroke="#d5d5d5" stroke-width="7"/>
+
+  <text x="250" y="330" font-size="110" text-anchor="middle">0</text>
+  <text x="250" y="380" font-size="32" text-anchor="middle">mph</text>
+  <text x="250" y="190" font-size="28">160</text>
+  <text x="120" y="460" font-size="28">20</text>
+
+  <text x="1670" y="330" font-size="90" text-anchor="middle">0%</text>
+  <text x="1670" y="380" font-size="32" text-anchor="middle">POWER</text>
+  <text x="1610" y="190" font-size="28">100</text>
+  <text x="1660" y="530" font-size="28" fill="#69baff">CHARGE</text>
+
+  <text x="960" y="65" font-size="30" text-anchor="middle">ID7 FULLMAP</text>
+  <text x="960" y="675" font-size="30" text-anchor="middle">P</text>
+  <text x="100" y="680" font-size="25">FUEL 75%</text>
+  <text x="1600" y="680" font-size="25">BATTERY 80%</text>
+</g>
+</svg>
+
+<button onclick="toggle('map')">Toggle Map</button>
+<button onclick="toggle('mask')">Toggle Mask</button>
+
+<p>Offline simulation only. Vehicle rendering disabled.</p>
+
+<script>
+function toggle(id) {
+  const element = document.getElementById(id);
+  element.style.display =
+    element.style.display === 'none' ? '' : 'none';
+}
+</script>
+
+</body>
+</html>
