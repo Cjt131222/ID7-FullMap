@@ -4,6 +4,7 @@ var net = require('net');
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
+// host_layers is advertised solely to exercise unhost cleanup; host is refused.
 var MAX = 1024 * 1024;
 function encode(obj) {
     var body = Buffer.from(JSON.stringify(obj), 'utf8');
@@ -28,7 +29,7 @@ function createServer() {
         if (!peer.hello) {
             if (m.op !== 'hello' || m.proto !== 1 || typeof m.app !== 'string' || !m.app) return sock.destroy();
             peer.hello = true;
-            send(sock, {ev:'hello', proto:1, backend:'offline-mock', targets:'panel map'});
+            send(sock, {ev:'hello', proto:1, backend:'offline-mock', targets:'panel map', host_layers:1});
             return;
         }
         if (peer.quarantine) return;
@@ -36,7 +37,7 @@ function createServer() {
         if (m.op === 'layer') {
             if (!validRef || peer.layers.has(m.ref) || peer.layers.size >= 64 || m.kind !== 'effect' || m.target !== 'panel' || typeof m.fs !== 'string' || !m.fs) return refuse('invalid-layer');
             peer.layers.set(m.ref, {options:m, uniforms:Object.create(null)});
-            send(sock, {ev:'layer', ref:m.ref, state:'shown', reason:'mock-only'});
+            send(sock, {ev:'layer', ref:m.ref, state:m.visible === 0 ? 'hidden' : 'shown', reason:'mock-only'});
         } else if (m.op === 'uniform') {
             var layer = peer.layers.get(m.ref);
             var widths = {u_resolution:2,u_speed:1,u_power:1,u_theme:1,u_bcMode:1,u_accent:3};
@@ -44,6 +45,17 @@ function createServer() {
             var values = m.v.trim().split(/\s+/).map(Number);
             if (values.length !== widths[m.name] || !values.every(Number.isFinite)) return refuse('invalid-uniform-values');
             layer.uniforms[m.name] = values;
+        } else if (m.op === 'set') {
+            var existing = peer.layers.get(m.ref);
+            // This fixture supports visibility only, not arbitrary render state.
+            if (!existing || (m.visible !== 0 && m.visible !== 1) ||
+                Object.keys(m).some(function(k) { return ['op','ref','visible'].indexOf(k) < 0; })) return refuse('invalid-set');
+            existing.options.visible = m.visible;
+            send(sock, {ev:'layer', ref:m.ref, state:m.visible ? 'shown' : 'hidden', reason:'mock-set'});
+        } else if (m.op === 'unhost') {
+            // Idempotent cleanup; this fixture does not implement map hosting.
+            if (m.target !== 'map' || (m.into !== '' && m.into !== 'panel')) return refuse('invalid-unhost');
+            send(sock, {ev:'host', target:'map', into:'', reason:'mock-unhost'});
         } else if (m.op === 'drop') {
             if (!peer.layers.delete(m.ref)) return refuse('unknown-layer');
             send(sock, {ev:'layer', ref:m.ref, state:'hidden', reason:'mock-drop'});
