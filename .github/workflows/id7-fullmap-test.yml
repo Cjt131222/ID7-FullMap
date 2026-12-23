@@ -7,6 +7,7 @@ on:
     paths:
       - 'native/id7-fullmap/**'
       - '.github/workflows/id7-fullmap-test.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,6 +45,21 @@ jobs:
 
       - name: Run native foundation tests
         run: node native/id7-fullmap/test_native.js
+
+      - name: Validate vehicle signals
+        run: node native/id7-fullmap/vehicle_signals.js
+
+      - name: Validate BMW 530e vehicle profile
+        run: node native/id7-fullmap/vehicle_profile.js
+
+      - name: Validate media and album artwork
+        run: node native/id7-fullmap/media_signals.js
+
+      - name: Validate vehicle safety guard
+        run: node native/id7-fullmap/vehicle_guard.js
+
+      - name: Run vehicle integration tests
+        run: node native/id7-fullmap/test_vehicle.js
 
       - name: Install GLSL shader compiler
         run: |
@@ -124,7 +140,21 @@ jobs:
 
       - name: Final validation summary
         run: |
-          echo "ID7-FullMap v0.7.0"
+          echo "================================"
+          echo "ID7-FullMap v0.9.0"
+          echo "Vehicle Data Foundation"
+          echo "================================"
           echo "PASS: Offline foundation validation"
           echo "PASS: Native shader compilation"
-          echo "Vehicle rendering remains disabled"
+          echo "PASS: Vehicle signal validation"
+          echo "PASS: BMW 530e vehicle profile"
+          echo "PASS: Media and artwork validation"
+          echo "PASS: Safety guard validation"
+          echo "PASS: Vehicle integration tests"
+          echo "Gauge themes: 5"
+          echo "BC modes: 6"
+          echo "Theme and BC combinations: 30"
+          echo "Vehicle connection: DISABLED"
+          echo "Vehicle rendering: DISABLED"
+          echo "Factory fallback: UNVERIFIED"
+          echo "RESULT: PASS"
