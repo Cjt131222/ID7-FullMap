@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ID7-FullMap v0.5.2</title>
+<title>ID7-FullMap v0.6.0</title>
 <style>
 *{box-sizing:border-box}
 body{
-background:#10141c;
-color:white;
-font-family:Arial,sans-serif;
+margin:0;
 padding:15px;
-margin:0
+background:#0c1017;
+color:#f2f6fc;
+font-family:Arial,sans-serif
 }
-main{max-width:1200px;margin:auto}
-h2{margin-bottom:5px}
+main{max-width:1400px;margin:auto}
+h2{margin-bottom:5px;font-weight:500}
 p{color:#aab9ca}
 svg{
 width:100%;
 display:block;
-background:#080d15;
-border:1px solid #526477;
+background:#070b11;
+border:1px solid #354253;
 border-radius:16px
 }
 .controls{
@@ -30,10 +30,10 @@ gap:8px;
 margin:15px 0
 }
 button,select{
-background:#222d3b;
+background:#192330;
 color:white;
-border:1px solid #536477;
-border-radius:8px;
+border:1px solid #45576b;
+border-radius:9px;
 padding:12px;
 font-size:15px
 }
@@ -41,17 +41,16 @@ button.active{
 background:#174363;
 border-color:#69c8ff
 }
-small{color:#aab9ca}
+small{color:#8796a8}
 </style>
 </head>
 <body>
 <main>
 
-<h2>ID7-FullMap v0.5.2</h2>
-<p>Integrated Media Edition | BMW 530e</p>
+<h2>ID7-FullMap v0.6.0</h2>
+<p>Premium Visual Edition | BMW 530e</p>
 
 <div class="controls">
-
 <select id="theme">
 <option>Luxury Hybrid</option>
 <option>Minimalist FullMap</option>
@@ -67,72 +66,106 @@ small{color:#aab9ca}
 <option value="#ff5555">Red</option>
 <option value="#55e6a1">Green</option>
 </select>
-
 </div>
 
 <svg id="cluster" viewBox="0 0 1920 720">
 
 <defs>
-
 <linearGradient id="left">
-<stop stop-color="#080d15"/>
-<stop offset="1" stop-color="#080d15" stop-opacity="0"/>
+<stop stop-color="#070b11"/>
+<stop offset=".65" stop-color="#070b11" stop-opacity=".96"/>
+<stop offset="1" stop-color="#070b11" stop-opacity="0"/>
 </linearGradient>
 
 <linearGradient id="right">
-<stop stop-color="#080d15" stop-opacity="0"/>
-<stop offset="1" stop-color="#080d15"/>
+<stop stop-color="#070b11" stop-opacity="0"/>
+<stop offset=".35" stop-color="#070b11" stop-opacity=".96"/>
+<stop offset="1" stop-color="#070b11"/>
 </linearGradient>
 
-<linearGradient id="mediaShade" x2="0" y2="1">
-<stop stop-color="#192433"/>
-<stop offset="1" stop-color="#080d15"/>
+<linearGradient id="bottom" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#101924"/>
+<stop offset="1" stop-color="#05080d"/>
 </linearGradient>
+
+<linearGradient id="dialFill" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#18212d"/>
+<stop offset="1" stop-color="#070b11"/>
+</linearGradient>
+
+<linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#070b11" stop-opacity=".55"/>
+<stop offset=".4" stop-color="#070b11" stop-opacity="0"/>
+<stop offset=".8" stop-color="#070b11" stop-opacity="0"/>
+<stop offset="1" stop-color="#070b11" stop-opacity=".6"/>
+</linearGradient>
+
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+<feGaussianBlur stdDeviation="4" result="blur"/>
+<feMerge>
+<feMergeNode in="blur"/>
+<feMergeNode in="SourceGraphic"/>
+</feMerge>
+</filter>
+
+<clipPath id="mapClip">
+<rect width="1920" height="650"/>
+</clipPath>
 
 </defs>
 
-<rect width="1920" height="720" fill="#080d15"/>
+<rect width="1920" height="720" fill="#070b11"/>
 
-<g id="map">
+<g id="map" clip-path="url(#mapClip)">
 
 <rect id="mapbg" width="1920" height="650" fill="#192d3c"/>
 
 <g id="roads"></g>
 
+<rect width="1920" height="650" fill="url(#mapShade)"/>
+
 <g id="route">
 
-<path d="M960 650 V380 L1110 230 V0"
-stroke="#102c59" stroke-width="34" fill="none"/>
+<path d="M960 700 L960 410 Q960 380 985 355 L1100 240 Q1120 220 1120 190 V-20"
+stroke="#102c59" stroke-width="34"
+fill="none" stroke-linejoin="round"/>
 
-<path d="M960 650 V380 L1110 230 V0"
-stroke="#278cff" stroke-width="20" fill="none"/>
+<path d="M960 700 L960 410 Q960 380 985 355 L1100 240 Q1120 220 1120 190 V-20"
+stroke="#278cff" stroke-width="18"
+fill="none" stroke-linejoin="round"/>
 
-<circle cx="960" cy="460" r="28"
-fill="#278cff" stroke="white" stroke-width="4"/>
+<circle cx="960" cy="465" r="38"
+fill="#278cff" opacity=".18"/>
 
-<path d="M960 438 l-15 35 15 -9 15 9Z"
+<circle cx="960" cy="465" r="27"
+fill="#278cff" stroke="white" stroke-width="3"/>
+
+<path d="M960 443 l-15 35 15 -9 15 9Z"
 fill="white"/>
 
 </g>
+
+<g id="mapLabels"></g>
+
 </g>
 
 <g id="gauges"></g>
 
-<g fill="white" text-anchor="middle">
+<g fill="#f5f8ff" text-anchor="middle">
 
-<text id="speed" x="235" y="340"
-font-size="110">54</text>
+<text id="speed" x="235" y="330"
+font-size="112" font-weight="500">54</text>
 
-<text x="235" y="385"
-font-size="30">mph</text>
+<text x="235" y="378"
+font-size="28" fill="#b3c1d1">mph</text>
 
 <g id="standardPower">
 
-<text id="power" x="1685" y="340"
-font-size="76">32%</text>
+<text id="power" x="1685" y="330"
+font-size="80" font-weight="500">32%</text>
 
-<text id="powerlabel" x="1685" y="390"
-font-size="28">ePOWER</text>
+<text id="powerlabel" x="1685" y="375"
+font-size="27">ePOWER</text>
 
 </g>
 
@@ -142,34 +175,27 @@ font-size="28">ePOWER</text>
 
 <g id="guidance">
 
-<rect x="700" y="35" width="520" height="100"
-rx="15" fill="#080d15" stroke="#708399"/>
+<rect x="720" y="30" width="480" height="100"
+rx="12" fill="#0a111a" fill-opacity=".96"
+stroke="#40556a"/>
 
-<text x="960" y="100" fill="white"
-font-size="40" text-anchor="middle">
-0.8 mi - W 95th St
-</text>
+<path d="M765 105 V62 H807 M790 45 L807 62 L790 79"
+stroke="white" stroke-width="7"
+stroke-linecap="round" stroke-linejoin="round"
+fill="none"/>
 
-</g>
+<text x="835" y="68" fill="white" font-size="33">0.8 mi</text>
 
-<rect y="650" width="1920" height="70"
-fill="#080d15"/>
-
-<g fill="white" font-size="30" text-anchor="middle">
-
-<text x="210" y="695">Fuel 312 mi</text>
-<text x="520" y="695">7:16 PM</text>
-<text id="mode" x="960" y="695">D - HYBRID</text>
-<text x="1350" y="695">Electric 18 mi</text>
-<text x="1720" y="695">Battery 67%</text>
+<text x="835" y="103" fill="#aebdce" font-size="25">W 95th St</text>
 
 </g>
+
+<g id="bottomBar"></g>
 
 <g id="warning" visibility="hidden">
 
 <rect x="570" y="260" width="780" height="140"
-rx="18" fill="#26170c"
-stroke="#ffb34b" stroke-width="4"/>
+rx="18" fill="#26170c" stroke="#ffb34b" stroke-width="4"/>
 
 <text x="960" y="320" text-anchor="middle"
 fill="#ffca75" font-size="38">
@@ -178,7 +204,7 @@ Simulated Check Control
 
 <text x="960" y="365" text-anchor="middle"
 fill="white" font-size="27">
-No vehicle connected
+Preview only - no vehicle connected
 </text>
 
 </g>
@@ -210,8 +236,8 @@ No vehicle connected
 <p id="status">Loading preview...</p>
 
 <small>
-Offline simulation only. Sample album artwork and fictional tracks.
-No live CarPlay data or native cluster rendering.
+Offline visual simulation. Fictional music and illustrative navigation.
+No live vehicle data, audio playback or native cluster rendering.
 </small>
 
 </main>
@@ -223,11 +249,7 @@ function el(id){
 return document.getElementById(id);
 }
 
-var modes=[
-"HYBRID",
-"ELECTRIC",
-"SPORT"
-];
+var modes=["HYBRID","ELECTRIC","SPORT"];
 
 var cards=[
 "Standard",
@@ -290,14 +312,20 @@ return '<text x="'+x+'" y="'+y+
 function line(d,color,width){
 return '<path d="'+d+'" stroke="'+color+
 '" stroke-width="'+width+
-'" fill="none" stroke-linecap="round"/>';
+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
+function rect(x,y,w,h,r,color){
+return '<rect x="'+x+'" y="'+y+
+'" width="'+w+'" height="'+h+
+'" rx="'+r+'" fill="'+color+'"/>';
 }
 
 function progress(d,value,color){
 return '<path d="'+d+
 '" pathLength="100" stroke="'+color+
-'" stroke-width="10" fill="none" stroke-dasharray="'+
-value+' 100"/>';
+'" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="'+
+Math.max(0,Math.min(100,value))+' 100"/>';
 }
 
 function visible(id,v){
@@ -313,61 +341,135 @@ var s=Math.floor(seconds%60);
 return m+":"+(s<10?"0":"")+s;
 }
 
+function polar(cx,cy,r,a){
+return [
+cx+r*Math.cos(a*Math.PI/180),
+cy+r*Math.sin(a*Math.PI/180)
+];
+}
+
+function arc(cx,cy,r,a,b){
+var p=polar(cx,cy,r,a);
+var q=polar(cx,cy,r,b);
+return "M"+p[0]+" "+p[1]+
+" A"+r+" "+r+" 0 "+
+(b-a>180?1:0)+" 1 "+q[0]+" "+q[1];
+}
+
+function savePreferences(){
+try{
+localStorage.setItem(
+"id7fullmapPreferences",
+JSON.stringify({
+theme:el("theme").selectedIndex,
+accent:el("accent").value,
+day:day
+})
+);
+}catch(e){}
+}
+
+function loadPreferences(){
+try{
+var raw=localStorage.getItem(
+"id7fullmapPreferences"
+);
+if(!raw){return;}
+var p=JSON.parse(raw);
+
+if(p.theme>=0&&p.theme<5){
+el("theme").selectedIndex=p.theme;
+}
+
+var valid=[
+"auto","#69c8ff","#ffffff",
+"#ff5555","#55e6a1"
+];
+
+if(valid.indexOf(p.accent)!==-1){
+el("accent").value=p.accent;
+}
+
+day=p.day===true;
+
+}catch(e){}
+}
+
 function roads(){
 
 var h="";
+var labels="";
 var i;
+
+var minor=day?"#eef1ed":"#465563";
+var major=day?"#ffffff":"#677786";
+var building=day?"#b4c1b8":"#263b49";
+var park=day?"#91b694":"#203d34";
+
+h+=rect(410,70,270,160,12,park);
+h+=rect(1250,390,250,190,15,park);
+h+=rect(740,260,130,120,8,park);
+
+for(i=0;i<100;i++){
+
+var bx=(i*137)%1860+10;
+var by=(i*83)%610+10;
+
+h+=rect(
+bx,by,
+24+(i*13)%40,
+18+(i*7)%30,
+3,building
+);
+
+}
 
 for(i=-8;i<15;i++){
 
 var x=i*180;
 
 h+=line(
-"M"+x+" 650 L"+(960+(x-960)*0.55)+" 0",
-day?"#ffffff":"#536675",
-12
+"M"+x+" 650 L"+(960+(x-960)*.58)+" 0",
+minor,7
 );
 
 }
 
-for(i=0;i<7;i++){
+for(i=0;i<8;i++){
 
-var y=45+i*i*16;
+var y=35+i*i*12;
 
 h+=line(
 "M0 "+y+" H1920",
-day?"#ffffff":"#536675",
-10
+minor,8
 );
 
 }
 
-for(i=0;i<35;i++){
+h+=line("M960 700 V410 Q960 380 985 355 L1100 240 Q1120 220 1120 190 V-20",major,28);
 
-var bx=(i*137)%1800+30;
-var by=(i*83)%550+35;
+h+=line("M0 240 H1920",major,21);
 
-h+='<rect x="'+bx+'" y="'+by+
-'" width="48" height="25" fill="'+
-(day?"#a6b9b0":"#284459")+'"/>';
+h+=line("M0 470 H1920",major,17);
 
-}
+var lc=day?"#26333b":"#b7c5d0";
 
-h+=text(
-1230,230,"W 95th St",24,
-day?"#23313c":"#ffffff"
-);
+labels+=text(1280,225,"W 95th St",24,lc);
+labels+=text(700,455,"W 96th St",23,lc);
+labels+=text(570,160,"Oak Lawn",22,lc);
+labels+=text(1370,470,"Park",21,lc);
 
-h+=text(
-700,410,"W 96th St",24,
-day?"#23313c":"#ffffff"
-);
+labels+='<text x="925" y="580" font-size="22" fill="'+lc+'" transform="rotate(-90 925 580)">S Cicero Ave</text>';
+
+labels+=rect(1200,30,70,48,10,"#0b121b");
+labels+=text(1235,62,"NE",23,"#ffffff");
 
 el("roads").innerHTML=h;
+el("mapLabels").innerHTML=labels;
 
 el("mapbg").setAttribute(
 "fill",
-day?"#c3d2c5":"#192d3c"
+day?"#c3d2c5":"#192d38"
 );
 
 }
@@ -375,25 +477,155 @@ day?"#c3d2c5":"#192d3c"
 function dial(cx,value,max,color){
 
 var h='<circle cx="'+cx+
-'" cy="320" r="210" fill="#080d15" stroke="#526477" stroke-width="3"/>';
+'" cy="320" r="211" fill="url(#dialFill)" stroke="#526477" stroke-width="2"/>';
 
-var d="M"+(cx-135)+" 455 A190 190 0 1 1 "+
-(cx+135)+" 455";
+h+=line(
+arc(cx,320,195,135,405),
+"#354353",7
+);
 
-h+=line(d,"#405369",8);
-h+=progress(d,value/max*100,color);
+h+=progress(
+arc(cx,320,195,135,405),
+value/max*100,color
+);
 
-for(var i=0;i<=8;i++){
+for(var i=0;i<=40;i++){
 
-var a=(135+270*i/8)*Math.PI/180;
-var x=cx+155*Math.cos(a);
-var y=320+155*Math.sin(a);
+var a=135+270*i/40;
+var p=polar(cx,320,i%5===0?174:183,a);
+var q=polar(cx,320,190,a);
+
+h+=line(
+"M"+p[0]+" "+p[1]+
+" L"+q[0]+" "+q[1],
+i%5===0?"#d7e2ed":"#687889",
+i%5===0?3:1.5
+);
+
+if(i%5===0){
+
+var r=polar(cx,320,150,a);
 
 h+=text(
-x,y+8,
-Math.round(max*i/8),
-23,"#dce8f4"
+r[0],r[1]+7,
+Math.round(max*i/40),
+22,"#dce8f4"
 );
+
+}
+
+}
+
+var needle=polar(
+cx,320,185,
+135+270*value/max
+);
+
+var base=polar(
+cx,320,120,
+135+270*value/max
+);
+
+h+=line(
+"M"+base[0]+" "+base[1]+
+" L"+needle[0]+" "+needle[1],
+color,5
+);
+
+return h;
+
+}
+
+function sideGauge(right,value,max,color,angular){
+
+var h="";
+var d;
+var i;
+
+if(angular){
+
+d=right?
+"M1490 70 H1690 L1865 320 L1690 580 H1490":
+"M430 70 H230 L55 320 L230 580 H430";
+
+}else{
+
+d=right?
+"M1490 70 Q1855 65 1865 320 Q1855 565 1490 580":
+"M430 70 Q65 65 55 320 Q65 565 430 580";
+
+}
+
+h+=line(d,"#39495a",8);
+h+=progress(d,value/max*100,color);
+
+for(i=0;i<=8;i++){
+
+var y=105+i*56;
+var dy=Math.abs(y-320)/270;
+
+var x=right?
+1845-145*dy*dy:
+75+145*dy*dy;
+
+if(angular){
+x=right?
+1845-150*dy:
+75+150*dy;
+}
+
+h+=line(
+"M"+x+" "+y+
+" h"+(right?-17:17),
+"#a8b8c9",2
+);
+
+var label=right?
+Math.round(100-i*12.5):
+160-i*20;
+
+h+=text(
+x+(right?-42:42),
+y+7,label,20,"#d4e0ec"
+);
+
+}
+
+return h;
+
+}
+
+function rail(x,value,max,color,right){
+
+var h=line(
+"M"+x+" 100 V540",
+"#39495a",6
+);
+
+h+=line(
+"M"+x+" 540 V"+(540-440*value/max),
+color,9
+);
+
+for(var j=0;j<=8;j++){
+
+var y=540-j*55;
+
+h+=line(
+"M"+(x-9)+" "+y+" h18",
+"#8fa2b5",2
+);
+
+if(j%2===0){
+
+h+=text(
+x+(right?-43:43),
+y+7,
+Math.round(max*j/8),
+21,"#dce8f4"
+);
+
+}
 
 }
 
@@ -403,34 +635,36 @@ return h;
 
 function albumArtwork(t){
 
-var h='<rect x="1575" y="160" width="220" height="220" rx="12" fill="'+
-t.color+'"/>';
+var h=rect(
+1585,165,200,200,7,t.color
+);
 
-h+='<circle cx="1685" cy="270" r="83" fill="'+
-t.color2+'" opacity=".65"/>';
+h+='<circle cx="1685" cy="265" r="76" fill="'+
+t.color2+'" opacity=".7"/>';
 
 if(track===0){
 
-h+='<path d="M1575 380 L1650 235 L1685 290 L1730 205 L1795 380Z" fill="#18101b"/>';
+h+='<path d="M1585 365 L1640 235 L1685 290 L1730 205 L1785 365Z" fill="#18101b"/>';
 
 }else if(track===1){
 
 for(var i=0;i<7;i++){
 
-var x=1585+i*30;
-var height=45+(i*37)%110;
+var x=1590+i*27;
+var height=45+(i*37)%100;
 
-h+='<rect x="'+x+'" y="'+(380-height)+
-'" width="24" height="'+height+
-'" fill="#091b36"/>';
+h+=rect(
+x,365-height,
+21,height,0,"#091b36"
+);
 
 }
 
 }else{
 
-h+='<path d="M1575 305 Q1630 275 1685 310 T1795 305 V380 H1575Z" fill="#243e50"/>';
+h+='<path d="M1585 300 Q1635 270 1685 305 T1785 300 V365 H1585Z" fill="#243e50"/>';
 
-h+='<path d="M1575 340 Q1630 310 1685 345 T1795 340 V380 H1575Z" fill="#142735"/>';
+h+='<path d="M1585 335 Q1635 305 1685 340 T1785 335 V365 H1585Z" fill="#142735"/>';
 
 }
 
@@ -460,12 +694,14 @@ return;
 
 }
 
-h+='<rect x="1500" y="100" width="370" height="510" rx="25" fill="url(#mediaShade)" stroke="#34485b" stroke-width="2"/>';
+h+=rect(
+1490,100,390,510,24,"#070b11"
+);
 
 h+=text(
 1685,140,
 cards[bc].toUpperCase(),
-23,c
+21,c
 );
 
 if(bc===1){
@@ -475,42 +711,46 @@ var t=tracks[track];
 h+=albumArtwork(t);
 
 h+=text(
-1685,417,t.title,
+1685,405,t.title,
 29,"#ffffff"
 );
 
 h+=text(
-1685,449,t.artist,
+1685,436,t.artist,
 23,"#b9c7d7"
 );
 
 h+=text(
-1685,477,t.album,
+1685,462,t.album,
 19,"#8fa2b5"
 );
 
-h+='<rect x="1550" y="500" width="270" height="7" rx="3" fill="#405369"/>';
+h+=rect(
+1555,490,260,5,3,"#354353"
+);
 
-h+='<rect x="1550" y="500" width="'+
-(270*elapsed/t.duration)+
-'" height="7" rx="3" fill="'+c+'"/>';
+h+=rect(
+1555,490,
+260*elapsed/t.duration,
+5,3,c
+);
 
 h+=text(
-1580,535,
+1580,520,
 formatTime(elapsed),
-20,"#c8d5e3"
+19,"#c8d5e3"
 );
 
 h+=text(
-1790,535,
+1790,520,
 formatTime(t.duration),
-20,"#c8d5e3"
+19,"#c8d5e3"
 );
 
 h+=text(
-1685,535,
+1685,520,
 playing?"PLAYING":"PAUSED",
-17,c
+16,c
 );
 
 }else if(bc===2){
@@ -522,8 +762,8 @@ h+='<circle cx="1685" cy="320" r="55" fill="none" stroke="#526477" stroke-width=
 h+=line("M1575 320 H1795","#526477",2);
 h+=line("M1685 210 V430","#526477",2);
 
-var gx=1685+Math.sin(tick)*45;
-var gy=320+Math.cos(tick)*30;
+var gx=1685+(driving?Math.sin(tick)*45:0);
+var gy=320+(driving?Math.cos(tick)*30:0);
 
 h+='<circle cx="'+gx+'" cy="'+gy+
 '" r="12" fill="'+c+'"/>';
@@ -548,7 +788,7 @@ h+=text(1685,245,"38.4 mpg",48,"#ffffff");
 h+=text(1685,280,"Average fuel economy",21,"#aab9ca");
 h+=text(1685,370,"3.2 mi/kWh",42,"#ffffff");
 h+=text(1685,405,"Electric efficiency",22,"#aab9ca");
-h+=text(1685,475,"HYBRID",28,c);
+h+=text(1685,475,modes[mode],28,c);
 
 }else if(bc===5){
 
@@ -558,7 +798,10 @@ Math.round(power*2.8)+" hp",
 48,"#ffffff"
 );
 
-h+=text(1685,280,"Simulated power",22,"#aab9ca");
+h+=text(
+1685,280,"Simulated power",
+22,"#aab9ca"
+);
 
 h+=text(
 1685,370,
@@ -566,23 +809,67 @@ Math.round(power*3.1)+" lb-ft",
 42,"#ffffff"
 );
 
-h+=text(1685,405,"Simulated torque",22,"#aab9ca");
+h+=text(
+1685,405,"Simulated torque",
+22,"#aab9ca"
+);
 
 }
 
 h+=text(
-1685,570,
+1685,566,
 Math.round(power)+"% ePOWER",
 22,c
 );
 
-h+='<rect x="1560" y="585" width="250" height="6" rx="3" fill="#405369"/>';
+h+=rect(
+1560,582,250,5,3,"#354353"
+);
 
-h+='<rect x="1560" y="585" width="'+
-(250*power/100)+
-'" height="6" rx="3" fill="'+c+'"/>';
+h+=rect(
+1560,582,250*power/100,5,3,c
+);
 
 el("rightBC").innerHTML=h;
+
+}
+
+function bottomBar(c){
+
+var h=rect(
+0,650,1920,70,0,"url(#bottom)"
+);
+
+h+=line(
+"M0 650 H1920",
+"#344354",1
+);
+
+h+=text(180,676,"FUEL RANGE",17,"#8fa2b5");
+h+=text(180,703,"312 mi",25,"#ffffff");
+
+h+=rect(280,682,135,6,3,"#354353");
+h+=rect(280,682,99,6,3,"#dce8f4");
+
+h+=text(550,693,"7:16 PM",26,"#ffffff");
+
+h+=text(
+960,695,
+"D  |  "+modes[mode],
+30,c
+);
+
+h+=text(1300,676,"ELECTRIC RANGE",17,"#8fa2b5");
+h+=text(1300,703,"18 mi",25,"#ffffff");
+
+h+=rect(1500,677,65,24,4,"#354353");
+h+=rect(1565,684,5,10,1,"#7e90a3");
+h+=rect(1504,681,38,16,2,c);
+
+h+=text(1630,697,"67%",25,"#ffffff");
+h+=text(1800,697,"52 F",25,"#ffffff");
+
+el("bottomBar").innerHTML=h;
 
 }
 
@@ -602,80 +889,88 @@ c=[
 }
 
 var h="";
-var a;
-var b;
 
-if(t===0){
+if(t===0||t===2){
 
-h='<rect width="500" height="650" fill="url(#left)"/>';
+h+=rect(
+0,0,500,650,0,"url(#left)"
+);
 
-h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
+h+=rect(
+1420,0,500,650,0,"url(#right)"
+);
 
-a="M430 70 Q65 65 55 320 Q65 565 430 580";
-b="M1490 70 Q1855 65 1865 320 Q1855 565 1490 580";
+h+=sideGauge(
+false,speed,160,c,t===2
+);
 
-h+=line(a,"#405369",7);
-h+=line(b,"#405369",7);
-h+=progress(a,speed/1.6,c);
-h+=progress(b,power,c);
+if(bc===0){
+
+h+=sideGauge(
+true,power,100,c,t===2
+);
+
+}
 
 }else if(t===1){
 
-h='<rect x="65" y="225" width="340" height="205" rx="28" fill="#080d15" fill-opacity=".9"/>';
-
-h+='<rect x="1515" y="225" width="340" height="205" rx="28" fill="#080d15" fill-opacity=".9"/>';
-
-h+=line("M1560 412 H1810","#405369",8);
-
-h+=line(
-"M1560 412 H"+(1560+250*power/100),
-c,8
+h+=rect(
+65,225,340,205,24,"#0a1018"
 );
 
-}else if(t===2){
+h+=rect(
+85,405,300,4,2,"#354353"
+);
 
-h='<rect width="500" height="650" fill="url(#left)"/>';
+h+=rect(
+85,405,300*speed/160,4,2,c
+);
 
-h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
+if(bc===0){
 
-a="M430 70 H230 L55 320 L230 580 H430";
-b="M1490 70 H1690 L1865 320 L1690 580 H1490";
+h+=rect(
+1515,225,340,205,24,"#0a1018"
+);
 
-h+=line(a,"#405369",7);
-h+=line(b,"#405369",7);
-h+=progress(a,speed/1.6,c);
-h+=progress(b,power,c);
+h+=rect(
+1535,405,300,4,2,"#354353"
+);
+
+h+=rect(
+1535,405,300*power/100,4,2,c
+);
+
+}
 
 }else if(t===3){
 
-h=dial(235,speed,160,c);
+h+=dial(235,speed,160,c);
+
+if(bc===0){
+
 h+=dial(1685,power,100,c);
+
+}
 
 }else{
 
-h='<rect width="420" height="650" fill="url(#left)"/>';
-
-h+='<rect x="1500" width="420" height="650" fill="url(#right)"/>';
-
-h+=line("M55 100 V540","#405369",8);
-h+=line("M1865 100 V540","#405369",8);
-
-h+=line(
-"M55 540 V"+(540-440*speed/160),
-c,12
+h+=rect(
+0,0,420,650,0,"url(#left)"
 );
 
-h+=line(
-"M1865 540 V"+(540-440*power/100),
-c,12
+h+=rect(
+1500,0,420,650,0,"url(#right)"
 );
 
-for(var j=0;j<=4;j++){
+h+=rail(
+55,speed,160,c,false
+);
 
-var y=540-j*110;
+if(bc===0){
 
-h+=text(105,y+7,j*40,22,"#ffffff");
-h+=text(1815,y+7,j*25,22,"#ffffff");
+h+=rail(
+1865,power,100,c,true
+);
 
 }
 
@@ -684,15 +979,14 @@ h+=text(1815,y+7,j*25,22,"#ffffff");
 el("gauges").innerHTML=h;
 
 el("speed").textContent=Math.round(speed);
-el("power").textContent=Math.round(power)+"%";
+
+el("power").textContent=
+Math.round(power)+"%";
 
 el("powerlabel").textContent=
 mode===2?"POWER":"ePOWER";
 
 el("powerlabel").setAttribute("fill",c);
-
-el("mode").textContent="D - "+modes[mode];
-el("mode").setAttribute("fill",c);
 
 visible("map",map);
 visible("route",route);
@@ -700,6 +994,7 @@ visible("guidance",guide&&map&&route);
 visible("warning",warn);
 
 renderBC(c);
+bottomBar(c);
 
 el("drive").textContent=
 driving?"Stop simulation":"Simulate driving";
@@ -718,6 +1013,7 @@ el("mapbtn").className=map?"active":"";
 el("routebtn").className=route?"active":"";
 el("guidebtn").className=guide?"active":"";
 el("warnbtn").className=warn?"active":"";
+el("daybtn").className=day?"active":"";
 
 }
 
@@ -729,8 +1025,15 @@ render();
 
 }
 
-el("theme").onchange=render;
-el("accent").onchange=render;
+el("theme").onchange=function(){
+savePreferences();
+render();
+};
+
+el("accent").onchange=function(){
+savePreferences();
+render();
+};
 
 el("drive").onclick=function(){
 driving=!driving;
@@ -764,6 +1067,7 @@ render();
 
 el("daybtn").onclick=function(){
 day=!day;
+savePreferences();
 roads();
 render();
 };
@@ -806,6 +1110,7 @@ playing=true;
 el("theme").selectedIndex=0;
 el("accent").selectedIndex=0;
 
+savePreferences();
 roads();
 render();
 
@@ -815,7 +1120,8 @@ setInterval(function(){
 
 if(driving){
 
-tick+=0.08;
+tick+=0.04;
+
 speed=54+25*Math.sin(tick);
 power=32+25*Math.sin(tick+0.8);
 
@@ -823,7 +1129,7 @@ render();
 
 }
 
-},120);
+},60);
 
 setInterval(function(){
 
@@ -846,6 +1152,7 @@ render();
 
 },1000);
 
+loadPreferences();
 roads();
 render();
 
