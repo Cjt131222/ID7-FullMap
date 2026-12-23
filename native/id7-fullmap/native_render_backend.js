@@ -1,220 +1,112 @@
 'use strict';
-
-// ID7-FullMap v0.16.1
-// Offline native backend command planning.
-// No socket access or vehicle output.
-
+// ID7-FullMap v0.16.1 - offline shader command planning only.
 var VERSION = '0.16.1';
 var safety = require('./native_safety_guard');
+var binding = require('./native_shader_binding');
 
 function createBackend(options) {
     options = options || {};
-
     var clock = options.clock || Date.now;
     var guard = safety.createGuard();
-    var running = false;
-    var quarantined = false;
-    var commands = [];
-    var active = false;
-    var lastReason = 'not-started';
+    var running = false, quarantined = false, active = false;
+    var commands = [], lastReason = 'not-started';
 
     function cleanup(reason) {
-        commands = [];
-
+        // Preserve pending cleanup across repeated inactive evaluations.
         if (active) {
-            commands.push({
-                method: 'set',
-                args: ['gauges', { visible: false }]
-            });
-
-            commands.push({
-                method: 'unhost',
-                args: ['map']
-            });
-
-            commands.push({
-                method: 'drop',
-                args: ['gauges']
-            });
+            commands = [
+                { method: 'set', args: ['gauges', { visible: false }] },
+                { method: 'unhost', args: ['map'] },
+                { method: 'drop', args: ['gauges'] }
+            ];
+        } else if (!commands.length || commands[0].method !== 'set') {
+            commands = [];
         }
-
         active = false;
         lastReason = reason;
     }
-
     function start() {
         if (!running) {
             guard = safety.createGuard();
             running = true;
-            commands = [];
             lastReason = 'awaiting-recovery';
         }
-
         return getStatus();
     }
-
     function stop() {
-        cleanup('stopped');
-        running = false;
-        return getStatus();
+        cleanup('stopped'); running = false; return getStatus();
     }
-
     function disconnect() {
-        cleanup('disconnected');
-        guard = safety.createGuard();
-        return getStatus();
+        cleanup('disconnected'); guard = safety.createGuard(); return getStatus();
     }
-
     function quarantine() {
-        quarantined = true;
-        cleanup('quarantined');
-        return getStatus();
+        quarantined = true; cleanup('quarantined'); return getStatus();
     }
-
-    function validNumber(value, min, max) {
-        return typeof value === 'number' &&
-            isFinite(value) &&
-            value >= min &&
-            value <= max;
+    function validNumber(v, max) {
+        return typeof v === 'number' && isFinite(v) && v >= 0 && v <= max;
     }
-
     function update(input) {
         input = input || {};
-        commands = [];
-
-        if (input.quarantined === true) {
-            quarantined = true;
-        }
-
-        var result = guard.evaluate(
-            Object.assign({}, input, {
-                connected: running &&
-                    input.connected === true,
-                quarantined: quarantined
-            }),
-            clock()
-        );
-
+        if (input.quarantined === true) quarantined = true;
+        var result = guard.evaluate(Object.assign({}, input, {
+            connected: running && input.connected === true,
+            quarantined: quarantined
+        }), clock());
         if (!running || !result.offlineReady) {
-            cleanup(result.reason || 'not-running');
-            return getStatus();
+            cleanup(result.reason || 'not-running'); return getStatus();
         }
-
         var values = input.values || {};
-
-        if (!validNumber(values.speedKmh, 0, 350) ||
-            !validNumber(values.powerPercent, 0, 100) ||
-            !validNumber(values.fuelPercent, 0, 100) ||
-            !validNumber(values.batteryPercent, 0, 100)) {
-
+        var prefs = input.shaderPreferences || {};
+        var uniforms;
+        try {
+            if (!validNumber(values.speedKmh, 350) ||
+                !validNumber(values.fuelPercent, 100) ||
+                !validNumber(values.batteryPercent, 100)) {
+                throw new Error('Invalid telemetry');
+            }
+            uniforms = binding.bindUniforms({
+                u_speed: values.speedKmh / 1.609344,
+                u_power: values.powerPercent,
+                u_theme: prefs.theme,
+                u_bcMode: prefs.bcMode,
+                u_accent: prefs.accent
+            });
+        } catch (e) {
             cleanup('invalid-gauge-values');
-            guard = safety.createGuard();
-            return getStatus();
+            guard = safety.createGuard(); return getStatus();
         }
-
+        commands = [];
         if (!active) {
-            commands.push({
-                method: 'effect',
-                ref: 'gauges',
-                args: [{
-                    target: 'panel',
-                    klass: 'overlay',
-                    x: 0,
-                    y: 0,
-                    w: 1920,
-                    h: 720,
-                    visible: false,
-                    exclusive: false,
-                    contend: false
-                }]
-            });
+            // Symbolic plan, not an executable effect: no shader source supplied.
+            commands.push({ method: 'effect', ref: 'gauges', args: [{
+                target: 'panel', klass: 'overlay', x: 0, y: 0,
+                w: 1920, h: 720, visible: false,
+                exclusive: false, contend: false
+            }] });
         }
-
-        [
-            ['u_speed', values.speedKmh],
-            ['u_power', values.powerPercent],
-            ['u_fuel', values.fuelPercent],
-            ['u_battery', values.batteryPercent]
-        ].forEach(function (entry) {
-            commands.push({
-                method: 'uniform',
-                args: [
-                    'gauges',
-                    entry[0],
-                    [entry[1]]
-                ]
+        ['u_resolution', 'u_speed', 'u_power', 'u_theme', 'u_bcMode', 'u_accent']
+            .forEach(function (name) {
+                commands.push({ method: 'uniform', args: ['gauges', name, uniforms[name]] });
             });
-        });
-
-        if (!active) {
-            commands.push({
-                method: 'set',
-                args: ['gauges', {
-                    visible: true
-                }]
-            });
-        }
-
-        active = true;
-        lastReason = null;
-
-        return getStatus();
+        if (!active) commands.push({ method: 'set', args: ['gauges', { visible: true }] });
+        active = true; lastReason = null; return getStatus();
     }
-
-    function getCommands() {
-        return JSON.parse(
-            JSON.stringify(commands)
-        );
-    }
-
+    function getCommands() { return JSON.parse(JSON.stringify(commands)); }
     function getStatus() {
         return {
-            version: VERSION,
-            running: running,
-            state: active ?
-                'offline-active' :
-                'offline-fallback',
-            reason: lastReason,
-            quarantined: quarantined,
-            commandCount: commands.length,
-            offlineActive: active,
-            simulationOnly: true,
-            nativeOutputEnabled: false,
-            vehicleOutputAllowed: false,
-            factoryFallbackRequired: true,
-            factoryFallbackVerified: false,
-            factoryFallbackExecuted: false
+            version: VERSION, running: running,
+            state: active ? 'offline-active' : 'offline-fallback',
+            reason: lastReason, quarantined: quarantined,
+            commandCount: commands.length, offlineActive: active,
+            simulationOnly: true, nativeOutputEnabled: false,
+            vehicleOutputAllowed: false, factoryFallbackRequired: true,
+            factoryFallbackVerified: false, factoryFallbackExecuted: false
         };
     }
-
-    return {
-        start: start,
-        stop: stop,
-        disconnect: disconnect,
-        quarantine: quarantine,
-        update: update,
-        getCommands: getCommands,
-        getStatus: getStatus,
-
-        canConnectToVehicle: function () {
-            return false;
-        },
-
-        canRenderOnVehicle: function () {
-            return false;
-        }
-    };
+    return { start: start, stop: stop, disconnect: disconnect,
+        quarantine: quarantine, update: update, getCommands: getCommands,
+        getStatus: getStatus, canConnectToVehicle: disabled, canRenderOnVehicle: disabled };
 }
-
-module.exports = {
-    version: VERSION,
-    createBackend: createBackend,
-
-    canConnectToVehicle: function () {
-        return false;
-    },
-
-    canRenderOnVehicle: function () {
-        return false;
-    }
-};
+function disabled() { return false; }
+module.exports = { version: VERSION, createBackend: createBackend,
+    canConnectToVehicle: disabled, canRenderOnVehicle: disabled };
