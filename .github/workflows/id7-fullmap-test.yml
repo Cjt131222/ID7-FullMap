@@ -2,19 +2,15 @@ name: ID7 FullMap Tests
 
 on:
   push:
-    branches:
-      - Fullscreen-dev
+    branches: [Fullscreen-dev]
     paths:
       - "native/id7-fullmap/**"
       - ".github/workflows/id7-fullmap-test.yml"
-
   pull_request:
-    branches:
-      - Fullscreen-dev
+    branches: [Fullscreen-dev]
     paths:
       - "native/id7-fullmap/**"
       - ".github/workflows/id7-fullmap-test.yml"
-
   workflow_dispatch:
 
 permissions:
@@ -23,299 +19,241 @@ permissions:
 jobs:
   test:
     name: Node.js ${{ matrix.node-version }}
-
     runs-on: ubuntu-latest
-
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - "8.16.2"
-          - "22"
-
+        node-version: ["8.16.2", "22"]
     defaults:
       run:
         working-directory: native/id7-fullmap
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node-version }}
-
       - name: Display environment
         run: |
           node --version
           npm --version
 
-      # =====================================
-      # FULLMAP FOUNDATION
-      # =====================================
-
-      - name: FullMap foundation
+      - name: fullmap
         run: node fullmap.js
 
-      - name: FullMap mask tests
+      - name: test_mask
         run: node test_mask.js
 
-      - name: FullMap mask validation
+      - name: fullmap-mask
         run: node fullmap-mask.js
 
-      # =====================================
-      # NATIVE GRAPHICS FOUNDATION
-      # =====================================
-
-      - name: Native themes
+      - name: native_themes
         run: node native_themes.js
 
-      - name: Native fonts
+      - name: native_fonts
         run: node native_fonts.js
 
-      - name: Native renderer
+      - name: native_renderer
         run: node native_renderer.js
 
-      - name: Native integration tests
+      - name: test_native
         run: node test_native.js
 
-      # =====================================
-      # VEHICLE DATA FOUNDATION
-      # =====================================
-
-      - name: Vehicle signals
+      - name: vehicle_signals
         run: node vehicle_signals.js
 
-      - name: Vehicle profile
+      - name: vehicle_profile
         run: node vehicle_profile.js
 
-      - name: Media signals
+      - name: media_signals
         run: node media_signals.js
 
-      - name: Vehicle safety guard
+      - name: vehicle_guard
         run: node vehicle_guard.js
 
-      - name: Vehicle integration tests
+      - name: test_vehicle
         run: node test_vehicle.js
 
-      # =====================================
-      # VEHICLE ADAPTER FOUNDATION
-      # =====================================
-
-      - name: Vehicle adapter
+      - name: vehicle_adapter
         run: node vehicle_adapter.js
 
-      - name: BC adapter
+      - name: bc_adapter
         run: node bc_adapter.js
 
-      - name: Media adapter
+      - name: media_adapter
         run: node media_adapter.js
 
-      - name: Renderer adapter
+      - name: renderer_adapter
         run: node renderer_adapter.js
 
-      - name: Adapter integration tests
+      - name: test_adapters
         run: node test_adapters.js
 
-      # =====================================
-      # GRAPHICS RUNTIME INTEGRATION
-      # =====================================
-
-      - name: Graphics bridge
+      - name: graphics_bridge
         run: node graphics_bridge.js
 
-      - name: Graphics layers
+      - name: graphics_layers
         run: node graphics_layers.js
 
-      - name: Graphics session
+      - name: graphics_session
         run: node graphics_session.js
 
-      - name: Graphics integration tests
+      - name: test_graphics
         run: node test_graphics.js
 
-      # =====================================
-      # PREMIUM DISPLAY
-      # =====================================
-
-      - name: Premium display syntax
+      - name: premium_display syntax
         run: node --check premium_display.js
 
-      - name: Browser runtime syntax
+      - name: runtime_browser syntax
         run: node --check runtime_browser.js
 
-      # =====================================
-      # NAVIGATION FOUNDATION v0.14.0
-      # =====================================
-
-      - name: Navigation adapter
+      - name: navigation_adapter
         run: node navigation_adapter.js
 
-      - name: Navigation layout
+      - name: navigation_layout
         run: node navigation_layout.js
 
-      - name: Navigation guard
+      - name: navigation_guard
         run: node navigation_guard.js
 
-      - name: Navigation bridge
+      - name: navigation_bridge
         run: node navigation_bridge.js
 
-      - name: Navigation integration tests
+      - name: test_navigation
         run: node test_navigation.js
 
-      # =====================================
-      # NAVIGATION RUNTIME v0.14.1
-      # =====================================
-
-      - name: Navigation runtime syntax
+      - name: test_navigation_runtime syntax
         run: node --check test_navigation_runtime.js
 
-      - name: Navigation runtime integration tests
+      - name: test_navigation_runtime
         run: node test_navigation_runtime.js
 
-      # =====================================
-      # NAVIGATION PREFERENCE REGRESSION
-      # =====================================
-
-      - name: Navigation preference syntax
+      - name: test_navigation_preferences syntax
         run: node --check test_navigation_preferences.js
 
-      - name: Navigation preference regression tests
+      - name: test_navigation_preferences
         run: node test_navigation_preferences.js
 
-      # =====================================
-      # LIVE SIGNAL FOUNDATION v0.15.1
-      # =====================================
-
-      - name: Live signal adapter syntax
+      - name: live_signal_adapter syntax
         run: node --check live_signal_adapter.js
 
-      - name: Live signal mapping syntax
+      - name: live_signal_mapping syntax
         run: node --check live_signal_mapping.js
 
-      - name: Live signal session syntax
+      - name: live_signal_session syntax
         run: node --check live_signal_session.js
 
-      - name: Live signal test syntax
+      - name: test_live_signals syntax
         run: node --check test_live_signals.js
 
-      - name: Load live signal adapter
+      - name: Load live_signal_adapter
         run: node -e "require('./live_signal_adapter')"
 
-      - name: Load live signal mapping
+      - name: Load live_signal_mapping
         run: node -e "require('./live_signal_mapping')"
 
-      - name: Load live signal session
+      - name: Load live_signal_session
         run: node -e "require('./live_signal_session')"
 
-      - name: Live signal regression tests
+      - name: test_live_signals
         run: node test_live_signals.js
 
-      # =====================================
-      # LIVE MEDIA FOUNDATION v0.15.2
-      # =====================================
-
-      - name: Live media mapping syntax
+      - name: live_media_mapping syntax
         run: node --check live_media_mapping.js
 
-      - name: Live media session syntax
+      - name: live_media_session syntax
         run: node --check live_media_session.js
 
-      - name: Live media test syntax
+      - name: test_live_media syntax
         run: node --check test_live_media.js
 
-      - name: Load live media mapping
+      - name: Load live_media_mapping
         run: node -e "require('./live_media_mapping')"
 
-      - name: Load live media session
+      - name: Load live_media_session
         run: node -e "require('./live_media_session')"
 
-      - name: Live media regression tests
+      - name: test_live_media
         run: node test_live_media.js
 
-      # =====================================
-      # DISPLAY PIPELINE v0.15.4
-      # =====================================
-
-      - name: Display pipeline bridge syntax
+      - name: display_pipeline_bridge syntax
         run: node --check display_pipeline_bridge.js
 
-      - name: Display pipeline test syntax
+      - name: test_display_pipeline syntax
         run: node --check test_display_pipeline.js
 
-      - name: Load display pipeline bridge
+      - name: Load display_pipeline_bridge
         run: node -e "require('./display_pipeline_bridge')"
 
-      - name: Display pipeline regression tests
+      - name: test_display_pipeline
         run: node test_display_pipeline.js
 
-      # =====================================
-      # NATIVE RENDER INTERFACE v0.16.0
-      # =====================================
-
-      - name: Native render adapter syntax
+      - name: native_render_adapter syntax
         run: node --check native_render_adapter.js
 
-      - name: Native render test syntax
+      - name: test_native_render_adapter syntax
         run: node --check test_native_render_adapter.js
 
-      - name: Load native render adapter
+      - name: Load native_render_adapter
         run: node -e "require('./native_render_adapter')"
 
-      - name: Native render protocol and safety tests
+      - name: test_native_render_adapter
         run: node test_native_render_adapter.js
 
-      # =====================================
-      # NATIVE SAFETY GUARD v0.16.0
-      # =====================================
-
-      - name: Native safety guard syntax
+      - name: native_safety_guard syntax
         run: node --check native_safety_guard.js
 
-      - name: Native safety guard test syntax
+      - name: test_native_safety_guard syntax
         run: node --check test_native_safety_guard.js
 
-      - name: Load native safety guard
+      - name: Load native_safety_guard
         run: node -e "require('./native_safety_guard')"
 
-      - name: Native safety guard regression tests
+      - name: test_native_safety_guard
         run: node test_native_safety_guard.js
 
-      # =====================================
-      # NATIVE RENDER SESSION v0.16.0
-      # =====================================
-
-      - name: Native render session syntax
+      - name: native_render_session syntax
         run: node --check native_render_session.js
 
-      - name: Native render session test syntax
+      - name: test_native_render_session syntax
         run: node --check test_native_render_session.js
 
-      - name: Load native render session
+      - name: Load native_render_session
         run: node -e "require('./native_render_session')"
 
-      - name: Native render session regression tests
+      - name: test_native_render_session
         run: node test_native_render_session.js
 
-      # =====================================
-      # NATIVE RENDER BACKEND v0.16.1
-      # =====================================
+      - name: native_shader_binding syntax
+        run: node --check native_shader_binding.js
 
-      - name: Native render backend syntax
+      - name: test_native_shader_binding syntax
+        run: node --check test_native_shader_binding.js
+
+      - name: Load native_shader_binding
+        run: node -e "require('./native_shader_binding')"
+
+      - name: test_native_shader_binding
+        run: node test_native_shader_binding.js
+
+      - name: native_render_backend syntax
         run: node --check native_render_backend.js
 
-      - name: Native render backend test syntax
+      - name: test_native_render_backend syntax
         run: node --check test_native_render_backend.js
 
-      - name: Load native render backend
+      - name: Load native_render_backend
         run: node -e "require('./native_render_backend')"
 
-      - name: Native render backend regression tests
+      - name: test_native_render_backend
         run: node test_native_render_backend.js
 
-      # =====================================
-      # GLSL SHADER VALIDATION
-      # =====================================
+      - name: Upstream client syntax
+        run: node --check cluster_render_client.js
+
+      - name: Load upstream client without connecting
+        run: node -e "const c = require('./cluster_render_client'); require('assert').strictEqual(typeof c.ClusterRender, 'function')"
 
       - name: Install GLSL validator
         if: matrix.node-version == '22'
@@ -323,10 +261,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y glslang-tools
           glslangValidator --version
-
-      # =====================================
-      # PROTECTED FULLMAP MASK
-      # =====================================
 
       - name: Validate protected FullMap shader
         if: matrix.node-version == '22'
@@ -342,13 +276,7 @@ jobs:
             printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
             printf '}\n'
           } > /tmp/fullmap-protected.frag
-
-          glslangValidator -S frag \
-            /tmp/fullmap-protected.frag
-
-      # =====================================
-      # PREVIEW FULLMAP MASK
-      # =====================================
+          glslangValidator -S frag /tmp/fullmap-protected.frag
 
       - name: Validate preview FullMap shader
         if: matrix.node-version == '22'
@@ -364,13 +292,7 @@ jobs:
             printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
             printf '}\n'
           } > /tmp/fullmap-preview.frag
-
-          glslangValidator -S frag \
-            /tmp/fullmap-preview.frag
-
-      # =====================================
-      # PROTECTED NATIVE GAUGES
-      # =====================================
+          glslangValidator -S frag /tmp/fullmap-preview.frag
 
       - name: Validate protected native gauges
         if: matrix.node-version == '22'
@@ -379,60 +301,23 @@ jobs:
             printf '#version 100\n'
             cat native_gauges.glsl
           } > /tmp/native-gauges-protected.frag
-
-          glslangValidator -S frag \
-            /tmp/native-gauges-protected.frag
-
-      # =====================================
-      # PREVIEW NATIVE GAUGES
-      # =====================================
+          glslangValidator -S frag /tmp/native-gauges-protected.frag
 
       - name: Validate preview native gauges
         if: matrix.node-version == '22'
         run: |
           {
             printf '#version 100\n'
-
-            sed \
-              's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
-              native_gauges.glsl
-
+            sed 's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' native_gauges.glsl
           } > /tmp/native-gauges-preview.frag
-
-          grep -F \
-            'gl_FragColor = previewGauges(p);' \
-            /tmp/native-gauges-preview.frag
-
-          glslangValidator -S frag \
-            /tmp/native-gauges-preview.frag
-
-      # =====================================
-      # FINAL SUMMARY
-      # =====================================
+          grep -F 'gl_FragColor = previewGauges(p);' /tmp/native-gauges-preview.frag
+          glslangValidator -S frag /tmp/native-gauges-preview.frag
 
       - name: Test completion summary
         run: |
-          echo "======================================"
           echo "ID7-FullMap v0.16.1"
           echo "Node.js ${{ matrix.node-version }}"
-          echo "======================================"
-          echo "Foundation tests: PASSED"
-          echo "Native graphics tests: PASSED"
-          echo "Vehicle data tests: PASSED"
-          echo "Adapter tests: PASSED"
-          echo "Graphics runtime tests: PASSED"
-          echo "Navigation fixture tests: PASSED"
-          echo "Navigation runtime tests: PASSED"
-          echo "Navigation preference tests: PASSED"
-          echo "Live signal regression tests: PASSED"
-          echo "Live media regression tests: PASSED"
-          echo "Display pipeline regression tests: PASSED"
-          echo "Native render adapter tests: PASSED"
-          echo "Native protocol offline tests: PASSED"
-          echo "Native safety guard tests: PASSED"
-          echo "Native render session tests: PASSED"
-          echo "Native render backend tests: PASSED"
-          echo "======================================"
+          echo "All preceding offline checks passed"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
           echo "Native watchdog hardware verified: NO"
@@ -445,4 +330,3 @@ jobs:
           echo "Playback commands enabled: NO"
           echo "Native vehicle output enabled: NO"
           echo "Factory fallback verified: NO"
-          echo "======================================"
