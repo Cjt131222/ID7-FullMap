@@ -1,8 +1,9 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.10.0
+ * ID7-FullMap v0.11.1
  * Native Renderer Integration Foundation
+ * Album Artwork Visibility Fix
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline simulation only.
@@ -14,6 +15,11 @@ var bc = require("./bc_adapter");
 var media = require("./media_adapter");
 var profile = require("./vehicle_profile");
 var safety = require("./vehicle_guard");
+
+/*
+ * Preserve the existing module version
+ * for compatibility with adapter tests.
+ */
 
 var VERSION = "0.10.0";
 
@@ -265,6 +271,37 @@ function createRenderer(options) {
         };
     }
 
+    /*
+     * v0.11.1 preference compatibility fix.
+     *
+     * The renderer adapter uses artworkEnabled.
+     * The vehicle profile expects
+     * albumArtworkEnabled.
+     *
+     * Translate the preference before creating
+     * the vehicle display model.
+     */
+
+    function getProfilePreferences() {
+
+        return {
+
+            theme: preferences.theme,
+
+            bcMode: preferences.bcMode,
+
+            accent: preferences.accent,
+
+            nightMode: preferences.nightMode,
+
+            navigationEnabled:
+                preferences.navigationEnabled,
+
+            albumArtworkEnabled:
+                preferences.artworkEnabled
+        };
+    }
+
     function renderFrame() {
 
         statistics.renderedFrames++;
@@ -275,7 +312,7 @@ function createRenderer(options) {
 
             snapshot,
 
-            getPreferences()
+            getProfilePreferences()
         );
 
         var mediaDisplay = mediaAdapter.display();
@@ -613,7 +650,11 @@ if (require.main === module) {
     console.log("");
 
     console.log(
-        "ID7-FullMap v0.10.0 Renderer Adapter"
+        "ID7-FullMap v0.11.1 Renderer Adapter Fix"
+    );
+
+    console.log(
+        "Module compatibility version: " + VERSION
     );
 
     var frame = renderer.renderFrame();
@@ -759,6 +800,169 @@ if (require.main === module) {
     );
 
     console.log("PASS: Media integration");
+
+    /*
+     * v0.11.1 artwork regression tests.
+     */
+
+    assert.strictEqual(
+
+        renderer.getPreferences().artworkEnabled,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        true
+    );
+
+    renderer.setArtworkEnabled(false);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        renderer.getPreferences().artworkEnabled,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        frame.customDisplayVisible,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.gaugesVisible,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.navigationVisible,
+
+        true
+    );
+
+    console.log(
+        "PASS: Manual artwork disable"
+    );
+
+    renderer.setArtworkEnabled(true);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        renderer.getPreferences().artworkEnabled,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.mediaVisible,
+
+        true
+    );
+
+    assert.strictEqual(
+
+        frame.media.title,
+
+        "Midnight Drive"
+    );
+
+    console.log(
+        "PASS: Manual artwork re-enable"
+    );
+
+    /*
+     * Verify the disabled preference survives
+     * BC mode changes.
+     */
+
+    renderer.setArtworkEnabled(false);
+
+    renderer.setBCMode(0);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        false
+    );
+
+    renderer.setBCMode(1);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        renderer.getPreferences().artworkEnabled,
+
+        false
+    );
+
+    console.log(
+        "PASS: Artwork preference across BC modes"
+    );
+
+    renderer.setArtworkEnabled(true);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        true
+    );
+
+    renderer.setBCMode(0);
+
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+
+        frame.display.albumArtworkVisible,
+
+        false
+    );
+
+    console.log(
+        "PASS: Artwork hidden outside Music BC"
+    );
 
     var combinations = 0;
 
@@ -1027,6 +1231,8 @@ if (require.main === module) {
 
     console.log("PASS: Vehicle output restrictions");
 
+    renderer.setArtworkEnabled(false);
+
     renderer.reset();
 
     assert.strictEqual(
@@ -1050,6 +1256,13 @@ if (require.main === module) {
         0
     );
 
+    assert.strictEqual(
+
+        renderer.getPreferences().artworkEnabled,
+
+        true
+    );
+
     console.log("PASS: Renderer reset");
 
     console.log("");
@@ -1060,9 +1273,9 @@ if (require.main === module) {
 
     console.log("Theme/BC combinations: 30");
 
-    console.log("Vehicle connection: DISABLED");
+    console.log("Artwork preference mapping: PASS");
 
-    console.log("Native output: DISABLED");
+    console.log("Vehicle connection: DISABLED");
 
     console.log("Vehicle rendering: DISABLED");
 
