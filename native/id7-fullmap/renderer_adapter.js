@@ -1,13 +1,13 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.11.1
- * Native Renderer Integration Foundation
- * Album Artwork Visibility Fix
+ * ID7-FullMap v0.12.0
+ * Independent Media Adapter Integration
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline simulation only.
  * Node.js 8 compatible syntax.
+ * No vehicle communication.
  */
 
 var vehicle = require("./vehicle_adapter");
@@ -16,109 +16,102 @@ var media = require("./media_adapter");
 var profile = require("./vehicle_profile");
 var safety = require("./vehicle_guard");
 
-/*
- * Preserve the existing module version
- * for compatibility with adapter tests.
- */
-
 var VERSION = "0.10.0";
 
 function getConfiguration() {
-
     return {
-
         version: VERSION,
-
         runtimeTarget: "Node.js 8.16.2",
-
         displayWidth: 1920,
-
         displayHeight: 720,
-
         themeCount: 5,
-
         bcModeCount: 6,
 
+        independentMediaVisibility: true,
+        independentArtworkVisibility: true,
+
         simulationOnly: true,
-
         liveInputEnabled: false,
-
         nativeOutputEnabled: false,
-
         vehicleOutputAllowed: false,
-
         factoryFallbackVerified: false
     };
+}
+
+function createPreferences() {
+    return {
+        theme: 0,
+        bcMode: 0,
+        accent: "auto",
+        nightMode: true,
+        navigationEnabled: true,
+        artworkEnabled: true
+    };
+}
+
+function createStatistics() {
+    return {
+        vehicleFrames: 0,
+        bcEvents: 0,
+        mediaFrames: 0,
+        renderedFrames: 0,
+        previewFrames: 0,
+        fallbackFrames: 0,
+
+        musicMetadataFrames: 0,
+        artworkFrames: 0,
+        metadataOnlyFrames: 0
+    };
+}
+
+function isObject(value) {
+    return value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value);
+}
+
+function copy(value) {
+    return JSON.parse(
+        JSON.stringify(value)
+    );
 }
 
 function createRenderer(options) {
 
     options = options || {};
 
-    var clock = typeof options.clock === "function"
-        ? options.clock
-        : Date.now;
+    var clock =
+        typeof options.clock === "function"
+            ? options.clock
+            : Date.now;
 
     var vehicleAdapter = vehicle.createAdapter({
-
         clock: clock
     });
 
     var bcAdapter = bc.createAdapter({
-
         clock: clock
     });
 
     var mediaAdapter = media.createAdapter({
-
         clock: clock
     });
 
     var guard = safety.createGuard({
-
         clock: clock
     });
 
-    var preferences = {
+    var preferences = createPreferences();
 
-        theme: 0,
-
-        bcMode: 0,
-
-        accent: "auto",
-
-        nightMode: true,
-
-        navigationEnabled: true,
-
-        artworkEnabled: true
-    };
+    var statistics = createStatistics();
 
     var enabled = true;
-
-    var statistics = {
-
-        vehicleFrames: 0,
-
-        bcEvents: 0,
-
-        mediaFrames: 0,
-
-        renderedFrames: 0,
-
-        previewFrames: 0,
-
-        fallbackFrames: 0
-    };
 
     function ingestVehicle(frame) {
 
         if (!enabled) {
-
             return {
-
                 accepted: false,
-
                 reason: "disabled"
             };
         }
@@ -131,11 +124,8 @@ function createRenderer(options) {
     function ingestBC(event) {
 
         if (!enabled) {
-
             return {
-
                 accepted: false,
-
                 reason: "disabled"
             };
         }
@@ -145,7 +135,6 @@ function createRenderer(options) {
         var result = bcAdapter.ingest(event);
 
         if (result.accepted) {
-
             preferences.bcMode = result.mode.id;
         }
 
@@ -155,11 +144,8 @@ function createRenderer(options) {
     function ingestMedia(frame) {
 
         if (!enabled) {
-
             return {
-
                 accepted: false,
-
                 reason: "disabled"
             };
         }
@@ -172,7 +158,6 @@ function createRenderer(options) {
     function reportRenderer(healthy) {
 
         guard.reportRenderer(
-
             enabled && healthy === true
         );
     }
@@ -180,7 +165,6 @@ function createRenderer(options) {
     function reportConnection(healthy) {
 
         guard.reportConnection(
-
             enabled && healthy === true
         );
     }
@@ -188,7 +172,6 @@ function createRenderer(options) {
     function setTheme(theme) {
 
         if (!profile.getTheme(theme)) {
-
             return false;
         }
 
@@ -200,7 +183,6 @@ function createRenderer(options) {
     function setBCMode(mode) {
 
         if (!bcAdapter.setMode(mode)) {
-
             return false;
         }
 
@@ -212,20 +194,14 @@ function createRenderer(options) {
     function setAccent(accent) {
 
         var allowed = [
-
             "auto",
-
             "iceBlue",
-
             "white",
-
             "red",
-
             "green"
         ];
 
         if (allowed.indexOf(accent) === -1) {
-
             return false;
         }
 
@@ -236,7 +212,8 @@ function createRenderer(options) {
 
     function setNightMode(value) {
 
-        preferences.nightMode = value === true;
+        preferences.nightMode =
+            value === true;
     }
 
     function setNavigationEnabled(value) {
@@ -253,39 +230,21 @@ function createRenderer(options) {
 
     function getPreferences() {
 
-        return {
-
-            theme: preferences.theme,
-
-            bcMode: preferences.bcMode,
-
-            accent: preferences.accent,
-
-            nightMode: preferences.nightMode,
-
-            navigationEnabled:
-                preferences.navigationEnabled,
-
-            artworkEnabled:
-                preferences.artworkEnabled
-        };
+        return copy(preferences);
     }
 
     /*
-     * v0.11.1 preference compatibility fix.
+     * Preserve the v0.11.1 preference
+     * compatibility fix.
      *
-     * The renderer adapter uses artworkEnabled.
+     * The adapter uses artworkEnabled.
      * The vehicle profile expects
      * albumArtworkEnabled.
-     *
-     * Translate the preference before creating
-     * the vehicle display model.
      */
 
     function getProfilePreferences() {
 
         return {
-
             theme: preferences.theme,
 
             bcMode: preferences.bcMode,
@@ -302,37 +261,128 @@ function createRenderer(options) {
         };
     }
 
+    /*
+     * Prepare independent media output.
+     *
+     * Music metadata is not dependent
+     * on the artwork preference.
+     *
+     * Disabled artwork must not remain
+     * in the returned media payload.
+     */
+
+    function prepareMediaOutput(
+        output,
+        visible
+    ) {
+
+        var result = {
+            mediaVisible: false,
+            musicMetadataVisible: false,
+            artworkVisible: false,
+            media: null
+        };
+
+        if (
+            !visible ||
+            preferences.bcMode !== 1 ||
+            !isObject(output) ||
+            output.mediaVisible !== true ||
+            output.musicMetadataVisible !== true ||
+            !isObject(output.media) ||
+            output.media.visible !== true ||
+            output.media.simulationOnly !== true ||
+            output.media.vehicleOutputAllowed !== false
+        ) {
+            return result;
+        }
+
+        result.mediaVisible = true;
+
+        result.musicMetadataVisible = true;
+
+        result.artworkVisible =
+
+            preferences.artworkEnabled === true &&
+
+            output.artworkVisible === true &&
+
+            output.media.artworkVisible === true &&
+
+            isObject(output.media.artwork) &&
+
+            (
+                output.media.artwork.type ===
+                    "placeholder" ||
+
+                output.media.artwork.type ===
+                    "image"
+            );
+
+        result.media = copy(output.media);
+
+        result.media.visible = true;
+
+        result.media.musicMetadataVisible = true;
+
+        result.media.artworkVisible =
+            result.artworkVisible;
+
+        if (!result.artworkVisible) {
+
+            result.media.artwork = null;
+        }
+
+        result.media.simulationOnly = true;
+
+        result.media.vehicleOutputAllowed = false;
+
+        return result;
+    }
+
     function renderFrame() {
 
         statistics.renderedFrames++;
 
-        var snapshot = vehicleAdapter.snapshot();
+        /*
+         * Always request a fresh snapshot.
+         */
 
-        var display = profile.createDisplayModel(
+        var snapshot =
+            vehicleAdapter.snapshot();
 
-            snapshot,
+        var display =
+            profile.createDisplayModel(
+                snapshot,
+                getProfilePreferences()
+            );
 
-            getProfilePreferences()
-        );
+        var mediaDisplay =
+            mediaAdapter.display();
 
-        var mediaDisplay = mediaAdapter.display();
-
-        var output = safety.createSafeDisplay(
-
-            guard,
-
-            snapshot,
-
-            display,
-
-            mediaDisplay
-        );
+        var output =
+            safety.createSafeDisplay(
+                guard,
+                snapshot,
+                display,
+                mediaDisplay
+            );
 
         var visible =
 
             enabled &&
 
-            output.customDisplayVisible === true;
+            output.customDisplayVisible === true &&
+
+            output.simulationOnly === true &&
+
+            output.vehicleOutputAllowed === false;
+
+        var mediaOutput =
+            prepareMediaOutput(
+                output,
+                visible
+            );
 
         if (visible) {
 
@@ -341,6 +391,24 @@ function createRenderer(options) {
         } else {
 
             statistics.fallbackFrames++;
+        }
+
+        if (mediaOutput.musicMetadataVisible) {
+
+            statistics.musicMetadataFrames++;
+        }
+
+        if (mediaOutput.artworkVisible) {
+
+            statistics.artworkFrames++;
+        }
+
+        if (
+            mediaOutput.musicMetadataVisible &&
+            !mediaOutput.artworkVisible
+        ) {
+
+            statistics.metadataOnlyFrames++;
         }
 
         return {
@@ -373,21 +441,25 @@ function createRenderer(options) {
 
                 output.navigationVisible === true,
 
+            /*
+             * Existing mediaVisible field
+             * now represents metadata visibility.
+             */
+
             mediaVisible:
+                mediaOutput.mediaVisible,
 
-                visible &&
+            musicMetadataVisible:
+                mediaOutput.musicMetadataVisible,
 
-                output.mediaVisible === true,
+            artworkVisible:
+                mediaOutput.artworkVisible,
 
             display: visible
                 ? output.display
                 : null,
 
-            media:
-
-                visible && output.mediaVisible
-                    ? output.media
-                    : null,
+            media: mediaOutput.media,
 
             guard: output.guard,
 
@@ -405,26 +477,7 @@ function createRenderer(options) {
 
     function getStatistics() {
 
-        return {
-
-            vehicleFrames:
-                statistics.vehicleFrames,
-
-            bcEvents:
-                statistics.bcEvents,
-
-            mediaFrames:
-                statistics.mediaFrames,
-
-            renderedFrames:
-                statistics.renderedFrames,
-
-            previewFrames:
-                statistics.previewFrames,
-
-            fallbackFrames:
-                statistics.fallbackFrames
-        };
+        return copy(statistics);
     }
 
     function getStatus() {
@@ -446,6 +499,10 @@ function createRenderer(options) {
             guard: guard.getStatus(),
 
             statistics: getStatistics(),
+
+            independentMediaVisibility: true,
+
+            independentArtworkVisibility: true,
 
             simulationOnly: true,
 
@@ -469,6 +526,11 @@ function createRenderer(options) {
 
         mediaAdapter.setEnabled(enabled);
 
+        /*
+         * Preserve display preferences
+         * while resetting the BC mode.
+         */
+
         preferences.bcMode = 0;
 
         guard.reset();
@@ -490,35 +552,9 @@ function createRenderer(options) {
 
         guard.reset();
 
-        preferences = {
+        preferences = createPreferences();
 
-            theme: 0,
-
-            bcMode: 0,
-
-            accent: "auto",
-
-            nightMode: true,
-
-            navigationEnabled: true,
-
-            artworkEnabled: true
-        };
-
-        statistics = {
-
-            vehicleFrames: 0,
-
-            bcEvents: 0,
-
-            mediaFrames: 0,
-
-            renderedFrames: 0,
-
-            previewFrames: 0,
-
-            fallbackFrames: 0
-        };
+        statistics = createStatistics();
     }
 
     return {
@@ -585,7 +621,7 @@ module.exports = {
 };
 
 /*
- * Offline self-tests.
+ * Standalone offline regression tests.
  */
 
 if (require.main === module) {
@@ -597,7 +633,6 @@ if (require.main === module) {
     var renderer = createRenderer({
 
         clock: function() {
-
             return now;
         }
     });
@@ -607,9 +642,7 @@ if (require.main === module) {
         assert.strictEqual(
 
             renderer.ingestVehicle(
-
                 vehicle.createTestFrame(now)
-
             ).accepted,
 
             true
@@ -618,9 +651,7 @@ if (require.main === module) {
         assert.strictEqual(
 
             renderer.ingestMedia(
-
                 media.createTestFrame(now)
-
             ).accepted,
 
             true
@@ -647,100 +678,277 @@ if (require.main === module) {
         return frame;
     }
 
+    function assertHiddenMedia(frame) {
+
+        assert.strictEqual(
+            frame.mediaVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.musicMetadataVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.artworkVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.media,
+            null
+        );
+    }
+
+    function assertFallback(frame) {
+
+        assert.strictEqual(
+            frame.customDisplayVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.gaugesVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.navigationVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.display,
+            null
+        );
+
+        assertHiddenMedia(frame);
+
+        assert.strictEqual(
+            frame.factoryFallbackRequired,
+            true
+        );
+
+        assert.strictEqual(
+            frame.factoryFallbackExecuted,
+            false
+        );
+
+        assert.strictEqual(
+            frame.vehicleOutputAllowed,
+            false
+        );
+    }
+
+    function assertMusic(frame, artwork) {
+
+        assert.strictEqual(
+            frame.customDisplayVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.gaugesVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.mediaVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.artworkVisible,
+            artwork
+        );
+
+        assert.strictEqual(
+            frame.media.title,
+            "Midnight Drive"
+        );
+
+        assert.strictEqual(
+            frame.media.artist,
+            "Night Avenue"
+        );
+
+        assert.strictEqual(
+            frame.media.album,
+            "After Dark"
+        );
+
+        assert.strictEqual(
+            frame.media.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.media.artworkVisible,
+            artwork
+        );
+
+        if (artwork) {
+
+            assert.ok(frame.media.artwork);
+
+            assert.strictEqual(
+                frame.media.artwork.type,
+                "placeholder"
+            );
+
+        } else {
+
+            assert.strictEqual(
+                frame.media.artwork,
+                null
+            );
+        }
+    }
+
     console.log("");
 
     console.log(
-        "ID7-FullMap v0.11.1 Renderer Adapter Fix"
+        "================================"
     );
 
     console.log(
-        "Module compatibility version: " + VERSION
+        "ID7-FullMap v0.12.0"
     );
+
+    console.log(
+        "Independent Media Adapter Integration"
+    );
+
+    console.log(
+        "Module compatibility: " + VERSION
+    );
+
+    console.log(
+        "Node.js runtime: " + process.version
+    );
+
+    console.log(
+        "================================"
+    );
+
+    /*
+     * Initial protected state.
+     */
 
     var frame = renderer.renderFrame();
 
-    assert.strictEqual(
+    assertFallback(frame);
 
-        frame.customDisplayVisible,
-
-        false
+    console.log(
+        "PASS: Initial fallback decision"
     );
 
-    console.log("PASS: Initial fallback decision");
+    /*
+     * Controlled recovery.
+     */
 
     frame = recover();
 
     assert.strictEqual(
-
         frame.customDisplayVisible,
-
         true
     );
 
     assert.strictEqual(
-
         frame.gaugesVisible,
-
         true
     );
 
     assert.strictEqual(
-
         frame.navigationVisible,
-
         true
     );
 
     assert.strictEqual(
-
         frame.display.speed.text,
-
         "54"
     );
 
     assert.strictEqual(
-
         frame.display.battery.text,
-
         "67%"
     );
 
-    console.log("PASS: Vehicle data integration");
+    console.log(
+        "PASS: Vehicle data integration"
+    );
+
+    /*
+     * Verify extended telemetry is preserved.
+     */
+
+    assert.ok(
+        frame.display.extendedTelemetry
+    );
+
+    assert.strictEqual(
+        frame.display.extendedTelemetry
+            .acceleration.longitudinal.value,
+        0.12
+    );
+
+    assert.strictEqual(
+        frame.display.extendedTelemetry
+            .performance.torqueNm.value,
+        180
+    );
+
+    assert.strictEqual(
+        frame.display.extendedTelemetry
+            .performance.engineRPM.value,
+        1650
+    );
+
+    console.log(
+        "PASS: Extended telemetry preservation"
+    );
+
+    /*
+     * Validate all five gauge themes.
+     */
 
     for (var theme = 0; theme < 5; theme++) {
 
         assert.strictEqual(
-
             renderer.setTheme(theme),
-
             true
         );
 
         frame = renderer.renderFrame();
 
         assert.strictEqual(
-
             frame.display.theme.id,
-
             theme
         );
     }
 
-    console.log("PASS: All five themes");
-
     assert.strictEqual(
-
         renderer.setTheme(99),
-
         false
     );
 
-    console.log("PASS: Invalid theme rejected");
+    console.log(
+        "PASS: All five gauge themes"
+    );
+
+    /*
+     * BC button simulation.
+     */
 
     renderer.setBCMode(0);
 
     renderer.ingestBC(
-
         bc.createTestEvent(0, now)
     );
 
@@ -751,156 +959,132 @@ if (require.main === module) {
         refresh();
 
         var result = renderer.ingestBC(
-
             bc.createTestEvent(mode, now)
         );
 
         assert.strictEqual(
-
             result.changed,
-
             true
         );
 
         frame = renderer.renderFrame();
 
         assert.strictEqual(
-
             frame.display.bcMode.id,
-
             mode % 6
         );
     }
 
-    console.log("PASS: BC button integration");
-
-    renderer.setBCMode(1);
-
-    frame = renderer.renderFrame();
-
-    assert.strictEqual(
-
-        frame.mediaVisible,
-
-        true
+    console.log(
+        "PASS: BC button integration"
     );
-
-    assert.strictEqual(
-
-        frame.media.title,
-
-        "Midnight Drive"
-    );
-
-    assert.strictEqual(
-
-        frame.media.artwork.type,
-
-        "placeholder"
-    );
-
-    console.log("PASS: Media integration");
 
     /*
-     * v0.11.1 artwork regression tests.
+     * Music with artwork enabled.
      */
 
-    assert.strictEqual(
-
-        renderer.getPreferences().artworkEnabled,
-
-        true
-    );
-
-    assert.strictEqual(
-
-        frame.display.albumArtworkVisible,
-
-        true
-    );
-
-    renderer.setArtworkEnabled(false);
-
-    frame = renderer.renderFrame();
-
-    assert.strictEqual(
-
-        renderer.getPreferences().artworkEnabled,
-
-        false
-    );
-
-    assert.strictEqual(
-
-        frame.display.albumArtworkVisible,
-
-        false
-    );
-
-    assert.strictEqual(
-
-        frame.customDisplayVisible,
-
-        true
-    );
-
-    assert.strictEqual(
-
-        frame.gaugesVisible,
-
-        true
-    );
-
-    assert.strictEqual(
-
-        frame.navigationVisible,
-
-        true
-    );
-
-    console.log(
-        "PASS: Manual artwork disable"
-    );
+    renderer.setBCMode(1);
 
     renderer.setArtworkEnabled(true);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
-
-        renderer.getPreferences().artworkEnabled,
-
-        true
-    );
+    assertMusic(frame, true);
 
     assert.strictEqual(
-
         frame.display.albumArtworkVisible,
-
         true
     );
 
     assert.strictEqual(
-
-        frame.mediaVisible,
-
+        renderer.getPreferences().artworkEnabled,
         true
-    );
-
-    assert.strictEqual(
-
-        frame.media.title,
-
-        "Midnight Drive"
     );
 
     console.log(
-        "PASS: Manual artwork re-enable"
+        "PASS: Music with artwork enabled"
     );
 
     /*
-     * Verify the disabled preference survives
-     * BC mode changes.
+     * Capture current metadata before
+     * disabling artwork.
+     */
+
+    var originalMedia = copy(frame.media);
+
+    renderer.setArtworkEnabled(false);
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, false);
+
+    assert.strictEqual(
+        frame.display.albumArtworkVisible,
+        false
+    );
+
+    assert.strictEqual(
+        renderer.getPreferences().artworkEnabled,
+        false
+    );
+
+    assert.strictEqual(
+        frame.navigationVisible,
+        true
+    );
+
+    assert.strictEqual(
+        frame.media.elapsed,
+        originalMedia.elapsed
+    );
+
+    assert.strictEqual(
+        frame.media.duration,
+        originalMedia.duration
+    );
+
+    assert.strictEqual(
+        frame.media.progress,
+        originalMedia.progress
+    );
+
+    assert.strictEqual(
+        frame.media.playing,
+        originalMedia.playing
+    );
+
+    console.log(
+        "PASS: Music metadata without artwork"
+    );
+
+    /*
+     * Restore artwork without changing
+     * the current music information.
+     */
+
+    renderer.setArtworkEnabled(true);
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, true);
+
+    assert.strictEqual(
+        frame.media.title,
+        originalMedia.title
+    );
+
+    assert.strictEqual(
+        frame.media.elapsed,
+        originalMedia.elapsed
+    );
+
+    console.log(
+        "PASS: Independent artwork restoration"
+    );
+
+    /*
+     * Preserve disabled artwork preference
+     * across BC mode changes.
      */
 
     renderer.setArtworkEnabled(false);
@@ -909,10 +1093,10 @@ if (require.main === module) {
 
     frame = renderer.renderFrame();
 
+    assertHiddenMedia(frame);
+
     assert.strictEqual(
-
         frame.display.albumArtworkVisible,
-
         false
     );
 
@@ -920,17 +1104,10 @@ if (require.main === module) {
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
-
-        frame.display.albumArtworkVisible,
-
-        false
-    );
+    assertMusic(frame, false);
 
     assert.strictEqual(
-
         renderer.getPreferences().artworkEnabled,
-
         false
     );
 
@@ -938,114 +1115,265 @@ if (require.main === module) {
         "PASS: Artwork preference across BC modes"
     );
 
+    /*
+     * Music metadata and artwork must be
+     * hidden outside Music BC.
+     */
+
     renderer.setArtworkEnabled(true);
 
-    frame = renderer.renderFrame();
+    for (var other = 0; other < 6; other++) {
 
-    assert.strictEqual(
+        if (other === 1) {
+            continue;
+        }
 
-        frame.display.albumArtworkVisible,
+        renderer.setBCMode(other);
 
-        true
-    );
+        frame = renderer.renderFrame();
 
-    renderer.setBCMode(0);
+        assertHiddenMedia(frame);
 
-    frame = renderer.renderFrame();
+        assert.strictEqual(
+            frame.customDisplayVisible,
+            true
+        );
 
-    assert.strictEqual(
-
-        frame.display.albumArtworkVisible,
-
-        false
-    );
+        assert.strictEqual(
+            frame.display.albumArtworkVisible,
+            false
+        );
+    }
 
     console.log(
-        "PASS: Artwork hidden outside Music BC"
+        "PASS: Music BC isolation"
     );
+
+    /*
+     * Validate five themes, six BC modes,
+     * and both artwork preferences.
+     */
 
     var combinations = 0;
 
     for (var t = 0; t < 5; t++) {
 
-        renderer.setTheme(t);
+        assert.strictEqual(
+            renderer.setTheme(t),
+            true
+        );
 
         for (var m = 0; m < 6; m++) {
 
-            renderer.setBCMode(m);
-
-            frame = renderer.renderFrame();
-
             assert.strictEqual(
-
-                frame.customDisplayVisible,
-
+                renderer.setBCMode(m),
                 true
             );
 
-            assert.strictEqual(
+            for (var art = 0; art < 2; art++) {
 
-                frame.display.theme.id,
+                renderer.setArtworkEnabled(
+                    art === 1
+                );
 
-                t
-            );
+                frame = renderer.renderFrame();
 
-            assert.strictEqual(
+                assert.strictEqual(
+                    frame.customDisplayVisible,
+                    true
+                );
 
-                frame.display.bcMode.id,
+                assert.strictEqual(
+                    frame.display.theme.id,
+                    t
+                );
 
-                m
-            );
+                assert.strictEqual(
+                    frame.display.bcMode.id,
+                    m
+                );
 
-            assert.strictEqual(
+                assert.strictEqual(
+                    frame.vehicleOutputAllowed,
+                    false
+                );
 
-                frame.vehicleOutputAllowed,
+                if (m === 1) {
 
-                false
-            );
+                    assertMusic(
+                        frame,
+                        art === 1
+                    );
 
-            combinations++;
+                } else {
+
+                    assertHiddenMedia(frame);
+                }
+
+                combinations++;
+            }
         }
     }
 
-    assert.strictEqual(combinations, 30);
+    assert.strictEqual(
+        combinations,
+        60
+    );
 
-    console.log("PASS: All 30 combinations");
+    console.log(
+        "PASS: All 60 visibility combinations"
+    );
+
+    /*
+     * Independent navigation preferences.
+     */
+
+    renderer.setBCMode(1);
+
+    renderer.setArtworkEnabled(false);
 
     renderer.setNavigationEnabled(false);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
+    assertMusic(frame, false);
 
+    assert.strictEqual(
         frame.navigationVisible,
-
         false
-    );
-
-    assert.strictEqual(
-
-        frame.gaugesVisible,
-
-        true
     );
 
     renderer.setNavigationEnabled(true);
 
-    console.log("PASS: Navigation preferences");
+    frame = renderer.renderFrame();
+
+    assert.strictEqual(
+        frame.navigationVisible,
+        true
+    );
+
+    assertMusic(frame, false);
+
+    console.log(
+        "PASS: Independent navigation preferences"
+    );
+
+    /*
+     * Preserve display preferences.
+     */
 
     renderer.setNightMode(false);
 
     assert.strictEqual(
-
         renderer.getPreferences().nightMode,
-
         false
     );
 
     renderer.setNightMode(true);
 
-    console.log("PASS: Display preferences");
+    assert.strictEqual(
+        renderer.setAccent("red"),
+        true
+    );
+
+    assert.strictEqual(
+        renderer.getPreferences().accent,
+        "red"
+    );
+
+    assert.strictEqual(
+        renderer.setAccent("invalid"),
+        false
+    );
+
+    renderer.setAccent("auto");
+
+    console.log(
+        "PASS: Display preferences"
+    );
+
+    /*
+     * Verify returned media cannot mutate
+     * the internal media adapter state.
+     */
+
+    renderer.setArtworkEnabled(true);
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, true);
+
+    frame.media.title = "Modified title";
+
+    frame.media.artwork = null;
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, true);
+
+    console.log(
+        "PASS: Independent media output"
+    );
+
+    /*
+     * Allow media to expire while continuing
+     * to refresh vehicle telemetry and
+     * simulated connection heartbeats.
+     */
+
+    for (var stale = 0; stale < 61; stale++) {
+
+        now += 250;
+
+        assert.strictEqual(
+
+            renderer.ingestVehicle(
+                vehicle.createTestFrame(now)
+            ).accepted,
+
+            true
+        );
+
+        renderer.reportRenderer(true);
+
+        renderer.reportConnection(true);
+
+        frame = renderer.renderFrame();
+    }
+
+    assert.strictEqual(
+        frame.customDisplayVisible,
+        true
+    );
+
+    assert.strictEqual(
+        frame.gaugesVisible,
+        true
+    );
+
+    assert.strictEqual(
+        frame.navigationVisible,
+        true
+    );
+
+    assertHiddenMedia(frame);
+
+    console.log(
+        "PASS: Stale media isolation"
+    );
+
+    frame = refresh();
+
+    assertMusic(frame, true);
+
+    console.log(
+        "PASS: Media recovery"
+    );
+
+    /*
+     * Warning simulation with Music BC
+     * and artwork currently enabled.
+     */
 
     var warning = vehicle.createTestFrame(now);
 
@@ -1055,225 +1383,340 @@ if (require.main === module) {
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
+    assertFallback(frame);
 
-        frame.customDisplayVisible,
-
-        false
+    console.log(
+        "PASS: Warning suppresses all media"
     );
-
-    assert.strictEqual(
-
-        frame.navigationVisible,
-
-        false
-    );
-
-    assert.strictEqual(
-
-        frame.mediaVisible,
-
-        false
-    );
-
-    assert.strictEqual(
-
-        frame.factoryFallbackRequired,
-
-        true
-    );
-
-    console.log("PASS: Warning fallback decision");
 
     frame = recover();
 
-    assert.strictEqual(
+    assertMusic(frame, true);
 
-        frame.customDisplayVisible,
-
-        true
+    console.log(
+        "PASS: Recovery after warning"
     );
 
-    console.log("PASS: Recovery after warning");
+    /*
+     * Renderer failure.
+     */
 
     renderer.reportRenderer(false);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
+    assertFallback(frame);
 
-        frame.customDisplayVisible,
-
-        false
+    console.log(
+        "PASS: Renderer failure handling"
     );
 
-    console.log("PASS: Renderer failure handling");
+    frame = recover();
 
-    recover();
+    assertMusic(frame, true);
+
+    /*
+     * Connection failure.
+     */
 
     renderer.reportConnection(false);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
+    assertFallback(frame);
 
-        frame.customDisplayVisible,
-
-        false
+    console.log(
+        "PASS: Connection failure handling"
     );
 
-    console.log("PASS: Connection failure handling");
+    frame = recover();
 
-    recover();
+    assertMusic(frame, true);
+
+    /*
+     * Stale vehicle telemetry.
+     */
 
     now += 600;
 
     frame = renderer.renderFrame();
 
+    assertFallback(frame);
+
+    console.log(
+        "PASS: Stale telemetry handling"
+    );
+
+    frame = recover();
+
+    assertMusic(frame, true);
+
+    /*
+     * Preserve disabled artwork preference
+     * during simulated failure and recovery.
+     */
+
+    renderer.setArtworkEnabled(false);
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, false);
+
+    renderer.reportRenderer(false);
+
+    frame = renderer.renderFrame();
+
+    assertFallback(frame);
+
+    frame = recover();
+
+    assertMusic(frame, false);
+
     assert.strictEqual(
-
-        frame.customDisplayVisible,
-
+        renderer.getPreferences().artworkEnabled,
         false
     );
 
-    console.log("PASS: Stale telemetry handling");
+    console.log(
+        "PASS: Artwork preference after recovery"
+    );
 
-    recover();
+    /*
+     * Manual disable.
+     */
 
     renderer.setEnabled(false);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
-
-        frame.customDisplayVisible,
-
-        false
-    );
+    assertFallback(frame);
 
     assert.strictEqual(
 
         renderer.ingestVehicle(
-
             vehicle.createTestFrame(now)
-
         ).accepted,
 
         false
     );
 
-    console.log("PASS: Manual disable");
+    assert.strictEqual(
+
+        renderer.ingestMedia(
+            media.createTestFrame(now)
+        ).accepted,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        renderer.ingestBC(
+            bc.createTestEvent(1, now)
+        ).accepted,
+
+        false
+    );
+
+    console.log(
+        "PASS: Manual disable"
+    );
+
+    /*
+     * Controlled re-enable.
+     */
 
     renderer.setEnabled(true);
 
     frame = renderer.renderFrame();
 
-    assert.strictEqual(
-
-        frame.customDisplayVisible,
-
-        false
-    );
+    assertFallback(frame);
 
     frame = recover();
 
     assert.strictEqual(
-
         frame.customDisplayVisible,
-
         true
     );
 
-    console.log("PASS: Controlled recovery");
+    assertHiddenMedia(frame);
+
+    assert.strictEqual(
+        renderer.getPreferences().bcMode,
+        0
+    );
+
+    assert.strictEqual(
+        renderer.getPreferences().artworkEnabled,
+        false
+    );
+
+    renderer.setBCMode(1);
+
+    frame = renderer.renderFrame();
+
+    assertMusic(frame, false);
+
+    console.log(
+        "PASS: Controlled re-enable"
+    );
+
+    /*
+     * Independent visibility statistics.
+     */
+
+    var stats = renderer.getStatistics();
+
+    assert.ok(
+        stats.musicMetadataFrames > 0
+    );
+
+    assert.ok(
+        stats.artworkFrames > 0
+    );
+
+    assert.ok(
+        stats.metadataOnlyFrames > 0
+    );
 
     assert.strictEqual(
 
+        stats.musicMetadataFrames,
+
+        stats.artworkFrames +
+            stats.metadataOnlyFrames
+    );
+
+    assert.strictEqual(
+
+        stats.renderedFrames,
+
+        stats.previewFrames +
+            stats.fallbackFrames
+    );
+
+    console.log(
+        "PASS: Independent visibility statistics"
+    );
+
+    /*
+     * Preserve vehicle output restrictions.
+     */
+
+    assert.strictEqual(
         canConnectToVehicle(),
-
         false
     );
 
     assert.strictEqual(
-
         canRenderOnVehicle(),
-
         false
     );
 
     assert.strictEqual(
-
         frame.nativeOutputEnabled,
-
         false
     );
 
     assert.strictEqual(
-
         frame.vehicleOutputAllowed,
-
         false
     );
 
     assert.strictEqual(
-
         frame.factoryFallbackExecuted,
-
         false
     );
 
     assert.strictEqual(
-
         frame.factoryFallbackVerified,
-
         false
     );
 
-    console.log("PASS: Vehicle output restrictions");
+    console.log(
+        "PASS: Vehicle output restrictions"
+    );
 
-    renderer.setArtworkEnabled(false);
+    /*
+     * Full renderer reset.
+     */
 
     renderer.reset();
 
     assert.strictEqual(
-
         renderer.getStatistics().renderedFrames,
-
         0
     );
 
     assert.strictEqual(
+        renderer.getStatistics().musicMetadataFrames,
+        0
+    );
 
+    assert.strictEqual(
+        renderer.getStatistics().artworkFrames,
+        0
+    );
+
+    assert.strictEqual(
+        renderer.getStatistics().metadataOnlyFrames,
+        0
+    );
+
+    assert.strictEqual(
         renderer.getPreferences().theme,
-
         0
     );
 
     assert.strictEqual(
-
         renderer.getPreferences().bcMode,
-
         0
     );
 
     assert.strictEqual(
-
         renderer.getPreferences().artworkEnabled,
-
         true
     );
 
-    console.log("PASS: Renderer reset");
+    assertFallback(
+        renderer.renderFrame()
+    );
+
+    console.log(
+        "PASS: Renderer reset"
+    );
 
     console.log("");
+
+    console.log(
+        "================================"
+    );
+
+    console.log(
+        "RENDERER ADAPTER SUMMARY"
+    );
+
+    console.log(
+        "================================"
+    );
 
     console.log("Gauge themes: 5");
 
     console.log("BC modes: 6");
 
-    console.log("Theme/BC combinations: 30");
+    console.log("Visibility combinations: 60");
+
+    console.log("Extended telemetry: ENABLED");
+
+    console.log("Independent metadata: ENABLED");
+
+    console.log("Independent artwork: ENABLED");
 
     console.log("Artwork preference mapping: PASS");
+
+    console.log("Media expiration: TESTED");
+
+    console.log("Simulation only: YES");
 
     console.log("Vehicle connection: DISABLED");
 
