@@ -330,6 +330,18 @@ jobs:
       - name: BMW signal mapping regression tests
         run: node test_native_bmw_signal_mapping.js
 
+      - name: BMW telemetry source syntax
+        run: node --check native_bmw_telemetry_source.js
+
+      - name: BMW telemetry source test syntax
+        run: node --check test_native_bmw_telemetry_source.js
+
+      - name: BMW telemetry source import
+        run: node -e "require('./native_bmw_telemetry_source')"
+
+      - name: BMW telemetry source regression tests
+        run: node test_native_bmw_telemetry_source.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -392,6 +404,7 @@ jobs:
         run: |
           echo "ID7-FullMap v0.16.2"
           echo "BMW signal mapping regression tests: PASSED"
+          echo "BMW telemetry source regression tests: PASSED"
           echo "Node.js ${{ matrix.node-version }}"
           echo "All preceding offline checks passed"
           echo "Native client bridge regression tests: PASSED"
