@@ -1,12 +1,20 @@
-name: ID7 FullMap Tests
+name: ID7-FullMap Tests
 
 on:
   push:
     branches:
       - Fullscreen-dev
     paths:
-      - 'native/id7-fullmap/**'
-      - '.github/workflows/id7-fullmap-test.yml'
+      - "native/id7-fullmap/**"
+      - ".github/workflows/id7-fullmap-test.yml"
+
+  pull_request:
+    branches:
+      - Fullscreen-dev
+    paths:
+      - "native/id7-fullmap/**"
+      - ".github/workflows/id7-fullmap-test.yml"
+
   workflow_dispatch:
 
 permissions:
@@ -15,14 +23,20 @@ permissions:
 jobs:
   test:
     name: Node.js ${{ matrix.node-version }}
+
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
+
       matrix:
         node-version:
-          - '22'
-          - '8.16.2'
+          - "8.16.2"
+          - "22"
+
+    defaults:
+      run:
+        working-directory: native/id7-fullmap
 
     steps:
       - name: Checkout repository
@@ -33,198 +47,210 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Verify Node.js runtime
-        run: node --version
+      - name: Display environment
+        run: |
+          node --version
+          npm --version
 
-      - name: Validate fullscreen layout
-        run: node native/id7-fullmap/fullmap.js
+      # =====================================
+      # FULLMAP FOUNDATION
+      # =====================================
 
-      - name: Validate fullscreen mask
-        run: node native/id7-fullmap/test_mask.js
+      - name: FullMap foundation
+        run: node fullmap.js
 
-      - name: Validate adaptive mask and fallback
-        run: node native/id7-fullmap/fullmap-mask.js
+      - name: FullMap mask tests
+        run: node test_mask.js
 
-      - name: Validate native gauge themes
-        run: node native/id7-fullmap/native_themes.js
+      - name: FullMap mask validation
+        run: node fullmap-mask.js
 
-      - name: Validate native fonts
-        run: node native/id7-fullmap/native_fonts.js
+      # =====================================
+      # NATIVE GRAPHICS FOUNDATION
+      # =====================================
 
-      - name: Validate native renderer
-        run: node native/id7-fullmap/native_renderer.js
+      - name: Native themes
+        run: node native_themes.js
 
-      - name: Run native foundation tests
-        run: node native/id7-fullmap/test_native.js
+      - name: Native fonts
+        run: node native_fonts.js
 
-      - name: Validate vehicle signals
-        run: node native/id7-fullmap/vehicle_signals.js
+      - name: Native renderer
+        run: node native_renderer.js
 
-      - name: Validate BMW 530e vehicle profile
-        run: node native/id7-fullmap/vehicle_profile.js
+      - name: Native integration tests
+        run: node test_native.js
 
-      - name: Validate media and album artwork
-        run: node native/id7-fullmap/media_signals.js
+      # =====================================
+      # VEHICLE DATA FOUNDATION
+      # =====================================
 
-      - name: Validate vehicle safety guard
-        run: node native/id7-fullmap/vehicle_guard.js
+      - name: Vehicle signals
+        run: node vehicle_signals.js
 
-      - name: Run vehicle integration tests
-        run: node native/id7-fullmap/test_vehicle.js
+      - name: Vehicle profile
+        run: node vehicle_profile.js
 
-      - name: Validate read-only vehicle adapter
-        run: node native/id7-fullmap/vehicle_adapter.js
+      - name: Media signals
+        run: node media_signals.js
 
-      - name: Validate BC button adapter
-        run: node native/id7-fullmap/bc_adapter.js
+      - name: Vehicle safety guard
+        run: node vehicle_guard.js
 
-      - name: Validate media and artwork adapter
-        run: node native/id7-fullmap/media_adapter.js
+      - name: Vehicle integration tests
+        run: node test_vehicle.js
 
-      - name: Validate renderer adapter
-        run: node native/id7-fullmap/renderer_adapter.js
+      # =====================================
+      # VEHICLE ADAPTER FOUNDATION
+      # =====================================
 
-      - name: Run combined adapter integration tests
-        run: node native/id7-fullmap/test_adapters.js
+      - name: Vehicle adapter
+        run: node vehicle_adapter.js
 
-      - name: Validate native graphics bridge
-        run: node native/id7-fullmap/graphics_bridge.js
+      - name: BC adapter
+        run: node bc_adapter.js
 
-      - name: Validate graphics layer management
-        run: node native/id7-fullmap/graphics_layers.js
+      - name: Media adapter
+        run: node media_adapter.js
 
-      - name: Validate graphics session management
-        run: node native/id7-fullmap/graphics_session.js
+      - name: Renderer adapter
+        run: node renderer_adapter.js
 
-      - name: Run combined graphics integration tests
-        run: node native/id7-fullmap/test_graphics.js
+      - name: Adapter integration tests
+        run: node test_adapters.js
 
-      - name: Install GLSL shader compiler
+      # =====================================
+      # GRAPHICS RUNTIME INTEGRATION
+      # =====================================
+
+      - name: Graphics bridge
+        run: node graphics_bridge.js
+
+      - name: Graphics layers
+        run: node graphics_layers.js
+
+      - name: Graphics session
+        run: node graphics_session.js
+
+      - name: Graphics integration tests
+        run: node test_graphics.js
+
+      # =====================================
+      # PREMIUM DISPLAY
+      # =====================================
+
+      - name: Premium display syntax
+        run: node --check premium_display.js
+
+      - name: Browser runtime syntax
+        run: node --check runtime_browser.js
+
+      # =====================================
+      # NAVIGATION FOUNDATION v0.14.0
+      # =====================================
+
+      - name: Navigation adapter
+        run: node navigation_adapter.js
+
+      - name: Navigation layout
+        run: node navigation_layout.js
+
+      - name: Navigation guard
+        run: node navigation_guard.js
+
+      - name: Navigation bridge
+        run: node navigation_bridge.js
+
+      - name: Navigation integration tests
+        run: node test_navigation.js
+
+      # =====================================
+      # GLSL SHADER VALIDATION
+      # =====================================
+
+      - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
           sudo apt-get update
           sudo apt-get install -y glslang-tools
           glslangValidator --version
 
-      - name: Prepare mask shader compilation
-        if: matrix.node-version == '22'
-        run: |
-          mkdir -p /tmp/id7-fullmap
-          {
-            echo '#version 100'
-            cat native/id7-fullmap/fullmap_mask.glsl
-
-            cat <<'EOF'
-
-          varying vec2 v_uv;
-
-          void main()
-          {
-              float alpha = previewMask(v_uv);
-              gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
-          }
-          EOF
-          } > /tmp/id7-fullmap/preview.frag
-
-          {
-            echo '#version 100'
-            cat native/id7-fullmap/fullmap_mask.glsl
-
-            cat <<'EOF'
-          varying vec2 v_uv;
-
-          void main()
-          {
-              float alpha = fullmapMask(v_uv);
-              gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
-          }
-          EOF
-          } > /tmp/id7-fullmap/production.frag
-
-      - name: Compile preview mask shader
-        if: matrix.node-version == '22'
-        run: |
-          glslangValidator -S frag /tmp/id7-fullmap/preview.frag
-          echo "PASS: Preview shader compilation"
-
-      - name: Compile protected mask shader
-        if: matrix.node-version == '22'
-        run: |
-          glslangValidator -S frag /tmp/id7-fullmap/production.frag
-          echo "PASS: Protected shader compilation"
-
-      - name: Prepare native gauge shaders
+      - name: Validate protected FullMap shader
         if: matrix.node-version == '22'
         run: |
           {
-            echo '#version 100'
-            cat native/id7-fullmap/native_gauges.glsl
-          } > /tmp/id7-fullmap/native-protected.frag
+            printf '#version 100\n'
+            cat fullmap_mask.glsl
+          } > /tmp/fullmap-protected.frag
 
-          sed \
-            's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
-            /tmp/id7-fullmap/native-protected.frag \
-            > /tmp/id7-fullmap/native-preview.frag
+          glslangValidator -S frag \
+            /tmp/fullmap-protected.frag
 
-          grep -F 'gl_FragColor = previewGauges(p);' \
-            /tmp/id7-fullmap/native-preview.frag
-
-      - name: Compile native preview gauge shader
+      - name: Validate preview FullMap shader
         if: matrix.node-version == '22'
         run: |
-          glslangValidator -S frag /tmp/id7-fullmap/native-preview.frag
-          echo "PASS: Native preview gauge shader"
+          {
+            printf '#version 100\n'
 
-      - name: Compile protected native gauge shader
+            sed \
+              's/gl_FragColor = fullmapMask(p);/gl_FragColor = previewMask(p);/' \
+              fullmap_mask.glsl
+          } > /tmp/fullmap-preview.frag
+
+          grep -F \
+            'gl_FragColor = previewMask(p);' \
+            /tmp/fullmap-preview.frag
+
+          glslangValidator -S frag \
+            /tmp/fullmap-preview.frag
+
+      - name: Validate protected native gauges
         if: matrix.node-version == '22'
         run: |
-          glslangValidator -S frag /tmp/id7-fullmap/native-protected.frag
-          echo "PASS: Protected native gauge shader"
+          {
+            printf '#version 100\n'
+            cat native_gauges.glsl
+          } > /tmp/native-gauges-protected.frag
 
-      - name: Final validation summary
+          glslangValidator -S frag \
+            /tmp/native-gauges-protected.frag
+
+      - name: Validate preview native gauges
+        if: matrix.node-version == '22'
         run: |
-          echo "================================"
-          echo "ID7-FullMap v0.11.0"
-          echo "Native Graphics Integration"
-          echo "================================"
-          echo "Node.js runtime: $(node --version)"
-          echo "PASS: Offline foundation validation"
-          echo "PASS: Vehicle signal validation"
-          echo "PASS: BMW 530e vehicle profile"
-          echo "PASS: Media and artwork validation"
-          echo "PASS: Safety guard validation"
-          echo "PASS: Vehicle integration tests"
-          echo "PASS: Vehicle adapter tests"
-          echo "PASS: BC button adapter tests"
-          echo "PASS: Media adapter tests"
-          echo "PASS: Renderer adapter tests"
-          echo "PASS: Combined adapter integration tests"
-          echo "PASS: Native graphics bridge"
-          echo "PASS: Graphics layer management"
-          echo "PASS: Graphics session management"
-          echo "PASS: Combined graphics integration tests"
+          {
+            printf '#version 100\n'
 
-          if [ "${{ matrix.node-version }}" = "22" ]; then
-            echo "PASS: All four shader compilation checks"
-          fi
+            sed \
+              's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
+              native_gauges.glsl
+          } > /tmp/native-gauges-preview.frag
 
-          echo "JavaScript validation steps: 21"
-          echo "Gauge themes: 5"
-          echo "BC modes: 6"
-          echo "Theme and BC combinations: 30"
-          echo "Graphics layers: 7"
-          echo "Display resolution: 1920x720"
-          echo "Target frame rate: 30 FPS"
-          echo "Graphics recovery delay: 3000 ms"
-          echo "Maximum graphics frame age: 500 ms"
-          echo "Session gap limit: 1000 ms"
-          echo "Simulation only: YES"
-          echo "Independent watchdog: NOT IMPLEMENTED"
-          echo "Live vehicle connection: DISABLED"
-          echo "Live BC input: DISABLED"
-          echo "Live CarPlay: DISABLED"
-          echo "Live Bluetooth: DISABLED"
-          echo "Native output: DISABLED"
-          echo "Vehicle rendering: DISABLED"
-          echo "Factory fallback: UNVERIFIED"
-          echo "RESULT: PASS"
+          grep -F \
+            'gl_FragColor = previewGauges(p);' \
+            /tmp/native-gauges-preview.frag
+
+          glslangValidator -S frag \
+            /tmp/native-gauges-preview.frag
+
+      # =====================================
+      # FINAL SUMMARY
+      # =====================================
+
+      - name: Test completion summary
+        run: |
+          echo "======================================"
+          echo "ID7-FullMap v0.14.0"
+          echo "======================================"
+          echo "Foundation tests: PASSED"
+          echo "Native graphics tests: PASSED"
+          echo "Vehicle data tests: PASSED"
+          echo "Adapter tests: PASSED"
+          echo "Graphics runtime tests: PASSED"
+          echo "Navigation fixture tests: PASSED"
+          echo "======================================"
+          echo "Live CarPlay verified: NO"
+          echo "Live vehicle telemetry verified: NO"
+          echo "Native vehicle output enabled: NO"
+          echo "Factory fallback verified: NO"
+          echo "======================================"
