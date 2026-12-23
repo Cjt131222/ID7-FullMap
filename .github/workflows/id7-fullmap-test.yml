@@ -175,34 +175,59 @@ jobs:
           sudo apt-get install -y glslang-tools
           glslangValidator --version
 
+      # =====================================
+      # PROTECTED FULLMAP MASK
+      # =====================================
+
       - name: Validate protected FullMap shader
         if: matrix.node-version == '22'
         run: |
           {
             printf '#version 100\n'
+            printf 'precision mediump float;\n'
+
             cat fullmap_mask.glsl
+
+            printf '\n'
+            printf 'void main() {\n'
+            printf '    vec2 uv = gl_FragCoord.xy / vec2(1920.0, 720.0);\n'
+            printf '    float alpha = fullmapMask(uv);\n'
+            printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
+            printf '}\n'
+
           } > /tmp/fullmap-protected.frag
 
           glslangValidator -S frag \
             /tmp/fullmap-protected.frag
+
+      # =====================================
+      # PREVIEW FULLMAP MASK
+      # =====================================
 
       - name: Validate preview FullMap shader
         if: matrix.node-version == '22'
         run: |
           {
             printf '#version 100\n'
+            printf 'precision mediump float;\n'
 
-            sed \
-              's/gl_FragColor = fullmapMask(p);/gl_FragColor = previewMask(p);/' \
-              fullmap_mask.glsl
+            cat fullmap_mask.glsl
+
+            printf '\n'
+            printf 'void main() {\n'
+            printf '    vec2 uv = gl_FragCoord.xy / vec2(1920.0, 720.0);\n'
+            printf '    float alpha = previewMask(uv);\n'
+            printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
+            printf '}\n'
+
           } > /tmp/fullmap-preview.frag
-
-          grep -F \
-            'gl_FragColor = previewMask(p);' \
-            /tmp/fullmap-preview.frag
 
           glslangValidator -S frag \
             /tmp/fullmap-preview.frag
+
+      # =====================================
+      # PROTECTED NATIVE GAUGES
+      # =====================================
 
       - name: Validate protected native gauges
         if: matrix.node-version == '22'
@@ -215,6 +240,10 @@ jobs:
           glslangValidator -S frag \
             /tmp/native-gauges-protected.frag
 
+      # =====================================
+      # PREVIEW NATIVE GAUGES
+      # =====================================
+
       - name: Validate preview native gauges
         if: matrix.node-version == '22'
         run: |
@@ -224,6 +253,7 @@ jobs:
             sed \
               's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
               native_gauges.glsl
+
           } > /tmp/native-gauges-preview.frag
 
           grep -F \
