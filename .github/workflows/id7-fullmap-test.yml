@@ -1,4 +1,3 @@
-
 name: ID7 FullMap Tests
 
 on:
@@ -34,13 +33,25 @@ jobs:
       - name: Validate adaptive mask and fallback
         run: node native/id7-fullmap/fullmap-mask.js
 
+      - name: Validate native gauge themes
+        run: node native/id7-fullmap/native_themes.js
+
+      - name: Validate native fonts
+        run: node native/id7-fullmap/native_fonts.js
+
+      - name: Validate native renderer
+        run: node native/id7-fullmap/native_renderer.js
+
+      - name: Run native foundation tests
+        run: node native/id7-fullmap/test_native.js
+
       - name: Install GLSL shader compiler
         run: |
           sudo apt-get update
           sudo apt-get install -y glslang-tools
           glslangValidator --version
 
-      - name: Prepare shader compilation test
+      - name: Prepare mask shader compilation
         run: |
           mkdir -p /tmp/id7-fullmap
 
@@ -76,12 +87,44 @@ jobs:
           EOF
           } > /tmp/id7-fullmap/production.frag
 
-      - name: Compile preview shader
+      - name: Compile preview mask shader
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/preview.frag
           echo "PASS: Preview shader compilation"
 
-      - name: Compile protected shader
+      - name: Compile protected mask shader
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/production.frag
           echo "PASS: Protected shader compilation"
+
+      - name: Prepare native gauge shaders
+        run: |
+          {
+            echo '#version 100'
+            cat native/id7-fullmap/native_gauges.glsl
+          } > /tmp/id7-fullmap/native-protected.frag
+
+          sed \
+            's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
+            /tmp/id7-fullmap/native-protected.frag \
+            > /tmp/id7-fullmap/native-preview.frag
+
+          grep -F 'gl_FragColor = previewGauges(p);' \
+            /tmp/id7-fullmap/native-preview.frag
+
+      - name: Compile native preview gauge shader
+        run: |
+          glslangValidator -S frag /tmp/id7-fullmap/native-preview.frag
+          echo "PASS: Native preview gauge shader"
+
+      - name: Compile protected native gauge shader
+        run: |
+          glslangValidator -S frag /tmp/id7-fullmap/native-protected.frag
+          echo "PASS: Protected native gauge shader"
+
+      - name: Final validation summary
+        run: |
+          echo "ID7-FullMap v0.7.0"
+          echo "PASS: Offline foundation validation"
+          echo "PASS: Native shader compilation"
+          echo "Vehicle rendering remains disabled"
