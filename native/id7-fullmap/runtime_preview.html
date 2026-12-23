@@ -1,2158 +1,2371 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ID7-FullMap v0.12.0 Runtime Preview</title>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ID7-FullMap v0.13.0 Runtime Preview</title>
 
-<style>
-:root {
-    color-scheme: dark;
-    --background: #080b10;
-    --panel: #111720;
-    --border: #27313e;
-    --text: #edf4fc;
-    --muted: #8c9aab;
-    --accent: #69c8ff;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont,
-        "Segoe UI", sans-serif;
-}
-
-main {
-    max-width: 1600px;
-    margin: auto;
-    padding: 18px;
-}
-
-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-h1 {
-    font-size: 23px;
-    margin: 0 0 5px;
-    letter-spacing: -0.5px;
-}
-
-h2 {
-    font-size: 15px;
-    margin: 0 0 16px;
-}
-
-.subtitle {
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.badge {
-    padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-#stateBadge {
-    color: #ffca72;
-}
-
-.cluster {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 8 / 3;
-    overflow: hidden;
-    background: #030507;
-    border: 1px solid #34404d;
-    border-radius: 12px;
-}
-
-.cluster canvas {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    inset: 0;
-}
-
-#fallback {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    background: #080b10;
-    padding: 15px;
-}
-
-#fallback strong {
-    font-size: clamp(14px, 2.5vw, 30px);
-    font-weight: 500;
-}
-
-#fallbackReason {
-    color: var(--muted);
-    font-size: clamp(10px, 1.2vw, 15px);
-    margin-top: 10px;
-}
-
-.recovery-track {
-    width: 180px;
-    max-width: 60%;
-    height: 3px;
-    background: #29313c;
-    margin-top: 20px;
-    overflow: hidden;
-    border-radius: 3px;
-}
-
-#recoveryBar {
-    height: 100%;
-    width: 0;
-    background: var(--accent);
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin: 12px 0;
-}
-
-.stat {
-    padding: 13px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-}
-
-.stat span {
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-    margin-bottom: 7px;
-}
-
-.stat strong {
-    font-size: 21px;
-    font-variant-numeric: tabular-nums;
-}
-
-.controls {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
-
-.panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-    min-width: 0;
-}
-
-label {
-    display: block;
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 7px;
-}
-
-select, button {
-    font: inherit;
-    color: var(--text);
-    background: #1b2532;
-    border: 1px solid #354354;
-    border-radius: 7px;
-    padding: 10px;
-    min-height: 40px;
-}
-
-select {
-    width: 100%;
-    margin-bottom: 14px;
-}
-
-button {
-    cursor: pointer;
-    font-size: 12px;
-}
-
-button:active {
-    background: #30445a;
-}
-
-button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
-.button-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 10px;
-}
-
-.button-row button {
-    flex: 1;
-}
-
-.toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 39px;
-    gap: 10px;
-    margin: 0;
-    color: var(--text);
-}
-
-input[type="checkbox"] {
-    width: 19px;
-    height: 19px;
-    accent-color: var(--accent);
-}
-
-input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
-    margin: 4px 0 18px;
-}
-
-.slider-label {
-    display: flex;
-    justify-content: space-between;
-}
-
-.slider-label output {
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-}
-
-#trackTitle {
-    font-size: 15px;
-    margin-bottom: 5px;
-}
-
-#trackArtist {
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 14px;
-}
-
-.fault {
-    color: #f0b7b7;
-}
-
-.wide {
-    grid-column: span 2;
-}
-
-pre {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 11px;
-    line-height: 1.7;
-    color: #aebdce;
-}
-
-footer {
-    font-size: 11px;
-    line-height: 1.7;
-    color: var(--muted);
-    padding: 18px 0;
-}
-
-#errorBox {
-    display: none;
-    padding: 12px;
-    margin: 12px 0;
-    border: 1px solid #753f3f;
-    background: #291717;
-    border-radius: 8px;
-    color: #ffb6b6;
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-@media (max-width: 950px) {
-    .controls {
-        grid-template-columns: repeat(2, 1fr);
+    <style>
+    :root {
+        color-scheme: dark;
+        --background: #080b10;
+        --panel: #111720;
+        --border: #27313e;
+        --text: #edf4fc;
+        --muted: #8c9aab;
+        --accent: #69c8ff;
     }
-}
 
-@media (max-width: 600px) {
+    * {
+           box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont,
+            "Segoe UI", sans-serif;
+    }
+
     main {
-        padding: 10px;
+        max-width: 1600px;
+        margin: auto;
+        padding: 18px;
     }
 
-    .controls {
-        grid-template-columns: 1fr;
-    }
-
-    .wide {
-        grid-column: auto;
-    }
-
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
     }
 
     h1 {
-        font-size: 20px;
+           font-size: 23px;
+           margin: 0 0 5px;
+           letter-spacing: -0.5px;
+    }
+
+    h2 {
+           font-size: 15px;
+           margin: 0 0 16px;
+    }
+
+
+
+
+
+    .subtitle {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .badge {
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    #stateBadge {
+        color: #ffca72;
     }
 
     .cluster {
-        border-radius: 6px;
-    }
-}
-</style>
-</head>
-
-<body>
-<main>
-
-<header>
-    <div>
-        <h1>ID7-FullMap</h1>
-        <div class="subtitle">
-            v0.12.0 · BMW 530e xDrive · Runtime Preview
-        </div>
-    </div>
-
-    <div class="badge" id="stateBadge">
-        INITIALIZING
-    </div>
-</header>
-
-<div class="cluster">
-
-    <canvas id="mapCanvas"
-        width="1920" height="720"></canvas>
-
-    <canvas id="gaugeCanvas"
-        width="1920" height="720"></canvas>
-
-    <canvas id="overlayCanvas"
-        width="1920" height="720"></canvas>
-
-    <div id="fallback">
-        <strong id="fallbackTitle">
-            Loading graphics runtime
-        </strong>
-
-        <div id="fallbackReason">
-            Initializing offline modules
-        </div>
-
-        <div class="recovery-track">
-            <div id="recoveryBar"></div>
-        </div>
-    </div>
-
-</div>
-
-<div id="errorBox"></div>
-
-<section class="stats">
-
-    <div class="stat">
-        <span>Session updates / sec</span>
-        <strong id="fps">0</strong>
-    </div>
-
-    <div class="stat">
-        <span>Pipeline processing</span>
-        <strong id="frameTime">0 ms</strong>
-    </div>
-
-    <div class="stat">
-        <span>Active frames</span>
-        <strong id="activeFrames">0</strong>
-    </div>
-
-    <div class="stat">
-        <span>Visible layers</span>
-        <strong id="visibleLayers">0 / 7</strong>
-    </div>
-
-</section>
-
-<section class="controls" id="controls">
-
-    <div class="panel">
-        <h2>Display configuration</h2>
-
-        <label for="theme">Gauge theme</label>
-
-        <select id="theme">
-            <option value="0">Luxury Hybrid</option>
-            <option value="1">Minimalist FullMap</option>
-            <option value="2">Modern BMW</option>
-            <option value="3">Classic Digital</option>
-            <option value="4">Executive FullView</option>
-        </select>
-
-        <label for="bcMode">BC display</label>
-
-        <select id="bcMode">
-            <option value="0">Standard</option>
-            <option value="1">Music</option>
-            <option value="2">G-Force</option>
-            <option value="3">Trip Data</option>
-            <option value="4">Fuel Economy</option>
-            <option value="5">Sport Displays</option>
-        </select>
-
-        <div class="button-row">
-            <button id="bcButton">Press BC</button>
-        </div>
-
-        <label for="accent">Accent color</label>
-
-        <select id="accent">
-            <option value="auto">Automatic</option>
-            <option value="iceBlue">Ice Blue</option>
-            <option value="white">White</option>
-            <option value="red">Red</option>
-            <option value="green">Green</option>
-        </select>
-
-        <label class="toggle">
-            Night mode
-            <input type="checkbox" id="night" checked>
-        </label>
-
-        <label class="toggle">
-            Navigation map
-            <input type="checkbox" id="navigation" checked>
-        </label>
-
-        <label class="toggle">
-            Album artwork
-            <input type="checkbox" id="artwork" checked>
-        </label>
-
-    </div>
-
-    <div class="panel">
-        <h2>Simulated vehicle telemetry</h2>
-
-        <label class="toggle">
-            Automatic driving simulation
-            <input type="checkbox" id="automatic" checked>
-        </label>
-
-        <label class="slider-label" for="speed">
-            Speed
-            <output id="speedValue">54 mph</output>
-        </label>
-
-        <input type="range" id="speed"
-            min="0" max="160" value="54">
-
-        <label class="slider-label" for="power">
-            Hybrid power
-            <output id="powerValue">42%</output>
-        </label>
-
-        <input type="range" id="power"
-            min="0" max="100" value="42">
-
-        <label class="slider-label" for="battery">
-            Battery charge
-            <output id="batteryValue">67%</output>
-        </label>
-
-        <input type="range" id="battery"
-            min="0" max="100" value="67">
-
-        <label class="slider-label" for="fuel">
-            Fuel level
-            <output id="fuelValue">72%</output>
-        </label>
-
-        <input type="range" id="fuel"
-            min="0" max="100" value="72">
-
-        <label for="driveMode">Driving mode</label>
-
-        <select id="driveMode">
-            <option value="HYBRID">Hybrid</option>
-            <option value="ELECTRIC">Electric</option>
-            <option value="SPORT">Sport</option>
-            <option value="ADAPTIVE">Adaptive</option>
-            <option value="BATTERY CONTROL">
-                Battery Control
-            </option>
-        </select>
-
-        <label for="gear">Gear</label>
-
-        <select id="gear">
-            <option>P</option>
-            <option>R</option>
-            <option>N</option>
-            <option selected>D</option>
-            <option>S</option>
-            <option>M</option>
-        </select>
-
-    </div>
-
-    <div class="panel">
-        <h2>Music simulation</h2>
-
-        <div id="trackTitle">Midnight Drive</div>
-        <div id="trackArtist">Night Avenue</div>
-
-        <div class="button-row">
-            <button id="previous">Previous</button>
-            <button id="playPause">Pause</button>
-            <button id="next">Next</button>
-        </div>
-
-        <label class="slider-label" for="seek">
-            Playback
-            <output id="playbackTime">1:26 / 3:20</output>
-        </label>
-
-        <input type="range" id="seek"
-            min="0" max="200" value="86">
-
-        <div class="button-row">
-            <button id="showMusic">Open Music BC</button>
-        </div>
-
-        <h2 style="margin-top:24px">
-            Runtime controls
-        </h2>
-
-        <div class="button-row">
-            <button id="start">Start</button>
-            <button id="stop">Stop</button>
-            <button id="reset">Reset</button>
-        </div>
-
-        <div class="subtitle">
-            All tracks and telemetry are simulated.
-            No actual audio playback or vehicle connection.
-        </div>
-    </div>
-
-    <div class="panel">
-        <h2>Fault simulation</h2>
-
-        <label class="toggle fault">
-            Vehicle warning
-            <input type="checkbox" data-fault="warning">
-        </label>
-
-        <label class="toggle fault">
-            Connection lost
-            <input type="checkbox" data-fault="connectionLost">
-        </label>
-
-        <label class="toggle fault">
-            Renderer failure
-            <input type="checkbox" data-fault="rendererLost">
-        </label>
-
-        <label class="toggle fault">
-            Pause vehicle telemetry
-            <input type="checkbox" data-fault="telemetryPaused">
-        </label>
-
-        <label class="toggle fault">
-            Pause media updates
-            <input type="checkbox" data-fault="mediaPaused">
-        </label>
-
-        <label class="toggle fault">
-            Ignition off
-            <input type="checkbox" data-fault="ignitionOff">
-        </label>
-
-        <label class="toggle fault">
-            Vehicle not ready
-            <input type="checkbox" data-fault="vehicleNotReady">
-        </label>
-
-        <div class="button-row" style="margin-top:15px">
-            <button id="clearFaults">Clear all faults</button>
-        </div>
-
-    </div>
-
-    <div class="panel wide">
-        <h2>Runtime diagnostics</h2>
-        <pre id="diagnostics">Waiting for runtime...</pre>
-    </div>
-
-</section>
-
-<footer>
-    ID7-FullMap v0.12.0 · Offline Graphics Runtime<br>
-    Simulation only. Live telemetry, physical BC interception,
-    native graphics submission and vehicle rendering are disabled.
-    Factory cluster restoration has not been verified.
-    The navigation map is illustrative.
-</footer>
-
-</main>
-
-<script src="runtime_browser.js"></script>
-
-<script>
-"use strict";
-
-(function () {
-
-    var WIDTH = 1920;
-    var HEIGHT = 720;
-
-    var runtime = null;
-    var gl = null;
-    var program = null;
-    var uniforms = {};
-    var recoveryStarted = null;
-    var lastUIUpdate = 0;
-
-    function el(id) {
-        return document.getElementById(id);
+        position: relative;
+        width: 100%;
+        aspect-ratio: 8 / 3;
+        overflow: hidden;
+        background: #030507;
+        border: 1px solid #34404d;
+        border-radius: 12px;
     }
 
-    var mapCanvas = el("mapCanvas");
-    var gaugeCanvas = el("gaugeCanvas");
-    var overlayCanvas = el("overlayCanvas");
-
-    var map = mapCanvas.getContext("2d");
-    var overlay = overlayCanvas.getContext("2d");
-
-    function showError(error) {
-
-        el("errorBox").style.display = "block";
-
-        el("errorBox").textContent =
-            error.message || String(error);
-
-        el("stateBadge").textContent =
-            "RUNTIME ERROR";
-
-        el("stateBadge").style.color =
-            "#ff7777";
-
-        el("fallback").style.display = "flex";
-
-        el("fallbackTitle").textContent =
-            "Runtime unavailable";
-
-        el("fallbackReason").textContent =
-            error.message || String(error);
+    .cluster canvas {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        inset: 0;
     }
 
-    function compileShader(type, source) {
+    #fallback {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        background: #080b10;
+        padding: 15px;
+    }
 
-        var shader = gl.createShader(type);
+    #fallback strong {
+        font-size: clamp(14px, 2.5vw, 30px);
+        font-weight: 500;
+    }
 
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
+    #fallbackReason {
+        color: var(--muted);
+        font-size: clamp(10px, 1.2vw, 15px);
+        margin-top: 10px;
+    }
 
-        if (!gl.getShaderParameter(
-            shader, gl.COMPILE_STATUS
-        )) {
+    .recovery-track {
 
-            var message =
-                gl.getShaderInfoLog(shader);
 
-            gl.deleteShader(shader);
 
-            throw new Error(
-                "Shader compilation failed: " +
-                message
-            );
+
+
+        width: 180px;
+        max-width: 60%;
+        height: 3px;
+        background: #29313c;
+        margin-top: 20px;
+        overflow: hidden;
+        border-radius: 3px;
+    }
+
+    #recoveryBar {
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 12px 0;
+    }
+
+    .stat {
+        padding: 13px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+    }
+
+    .stat span {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 7px;
+    }
+
+    .stat strong {
+        font-size: 21px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        min-width: 0;
+    }
+
+    label {
+        display: block;
+        font-size: 12px;
+
+
+
+
+
+        color: var(--muted);
+        margin-bottom: 7px;
+    }
+
+    select, button {
+        font: inherit;
+        color: var(--text);
+        background: #1b2532;
+        border: 1px solid #354354;
+        border-radius: 7px;
+        padding: 10px;
+        min-height: 40px;
+    }
+
+    select {
+        width: 100%;
+        margin-bottom: 14px;
+    }
+
+    button {
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+    button:active {
+        background: #30445a;
+    }
+
+    button:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 10px;
+    }
+
+    .button-row button {
+        flex: 1;
+    }
+
+    .toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 39px;
+        gap: 10px;
+        margin: 0;
+        color: var(--text);
+    }
+
+    input[type="checkbox"] {
+        width: 19px;
+        height: 19px;
+        accent-color: var(--accent);
+
+
+
+
+
+    }
+
+    input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        margin: 4px 0 18px;
+    }
+
+    .slider-label {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .slider-label output {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+    }
+
+    #trackTitle {
+        font-size: 15px;
+        margin-bottom: 5px;
+    }
+
+    #trackArtist {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 14px;
+    }
+
+    .fault {
+        color: #f0b7b7;
+    }
+
+    .wide {
+        grid-column: span 2;
+    }
+
+    pre {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 11px;
+        line-height: 1.7;
+        color: #aebdce;
+    }
+
+    footer {
+        font-size: 11px;
+        line-height: 1.7;
+        color: var(--muted);
+        padding: 18px 0;
+    }
+
+    #errorBox {
+        display: none;
+        padding: 12px;
+        margin: 12px 0;
+        border: 1px solid #753f3f;
+
+
+
+
+
+        background: #291717;
+        border-radius: 8px;
+        color: #ffb6b6;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 950px) {
+        .controls {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 600px) {
+        main {
+            padding: 10px;
         }
 
-        return shader;
+        .controls {
+            grid-template-columns: 1fr;
+        }
+
+        .wide {
+            grid-column: auto;
+        }
+
+        .stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        h1 {
+               font-size: 20px;
+        }
+
+        .cluster {
+            border-radius: 6px;
+        }
     }
+    </style>
+    </head>
 
-    function initializeWebGL(source) {
+    <body>
+    <main>
 
-        gl = gaugeCanvas.getContext("webgl", {
-            alpha: true,
-            premultipliedAlpha: false,
-            antialias: true
-        });
+    <header>
+        <div>
+             <h1>ID7-FullMap</h1>
+             <div class="subtitle">
+                 v0.13.0 · BMW 530e xDrive · Runtime Preview
+             </div>
+        </div>
 
-        if (!gl) {
-            throw new Error("WebGL unavailable");
+        <div class="badge" id="stateBadge">
+            INITIALIZING
+        </div>
+    </header>
+
+    <div class="cluster">
+
+
+
+
+
+        <canvas id="mapCanvas"
+            width="1920" height="720"></canvas>
+
+        <canvas id="gaugeCanvas"
+            width="1920" height="720"></canvas>
+
+        <canvas id="overlayCanvas"
+            width="1920" height="720"></canvas>
+
+        <div id="fallback">
+            <strong id="fallbackTitle">
+                Loading graphics runtime
+            </strong>
+
+              <div id="fallbackReason">
+                  Initializing offline modules
+              </div>
+
+            <div class="recovery-track">
+                <div id="recoveryBar"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="errorBox"></div>
+
+    <section class="stats">
+
+        <div class="stat">
+            <span>Session updates / sec</span>
+            <strong id="fps">0</strong>
+        </div>
+
+        <div class="stat">
+            <span>Pipeline processing</span>
+            <strong id="frameTime">0 ms</strong>
+        </div>
+
+        <div class="stat">
+            <span>Active frames</span>
+            <strong id="activeFrames">0</strong>
+        </div>
+
+        <div class="stat">
+            <span>Visible layers</span>
+            <strong id="visibleLayers">0 / 7</strong>
+        </div>
+
+    </section>
+
+    <section class="controls" id="controls">
+
+        <div class="panel">
+            <h2>Display configuration</h2>
+
+              <label for="theme">Gauge theme</label>
+
+
+
+
+
+              <select id="theme">
+                  <option value="0">Luxury Hybrid</option>
+                  <option value="1">Minimalist FullMap</option>
+                  <option value="2">Modern BMW</option>
+                  <option value="3">Classic Digital</option>
+                  <option value="4">Executive FullView</option>
+              </select>
+
+              <label for="bcMode">BC display</label>
+
+              <select id="bcMode">
+                  <option value="0">Standard</option>
+                  <option value="1">Music</option>
+                  <option value="2">G-Force</option>
+                  <option value="3">Trip Data</option>
+                  <option value="4">Fuel Economy</option>
+                  <option value="5">Sport Displays</option>
+              </select>
+
+              <div class="button-row">
+                  <button id="bcButton">Press BC</button>
+              </div>
+
+              <label for="accent">Accent color</label>
+
+              <select id="accent">
+                  <option value="auto">Automatic</option>
+                  <option value="iceBlue">Ice Blue</option>
+                  <option value="white">White</option>
+                  <option value="red">Red</option>
+                  <option value="green">Green</option>
+              </select>
+
+              <label class="toggle">
+                  Night mode
+                  <input type="checkbox" id="night" checked>
+              </label>
+
+              <label class="toggle">
+                  Navigation map
+                  <input type="checkbox" id="navigation" checked>
+              </label>
+
+              <label class="toggle">
+                  Album artwork
+                  <input type="checkbox" id="artwork" checked>
+              </label>
+
+        </div>
+
+        <div class="panel">
+            <h2>Simulated vehicle telemetry</h2>
+
+              <label class="toggle">
+                  Automatic driving simulation
+                  <input type="checkbox" id="automatic" checked>
+              </label>
+
+
+
+
+
+              <label class="slider-label" for="speed">
+                  Speed
+                  <output id="speedValue">54 mph</output>
+              </label>
+
+              <input type="range" id="speed"
+                  min="0" max="160" value="54">
+
+              <label class="slider-label" for="power">
+                  Hybrid power
+                  <output id="powerValue">42%</output>
+              </label>
+
+              <input type="range" id="power"
+                  min="0" max="100" value="42">
+
+              <label class="slider-label" for="battery">
+                  Battery charge
+                  <output id="batteryValue">67%</output>
+              </label>
+
+              <input type="range" id="battery"
+                  min="0" max="100" value="67">
+
+              <label class="slider-label" for="fuel">
+                  Fuel level
+                  <output id="fuelValue">72%</output>
+              </label>
+
+              <input type="range" id="fuel"
+                  min="0" max="100" value="72">
+
+              <label for="driveMode">Driving mode</label>
+
+              <select id="driveMode">
+                  <option value="HYBRID">Hybrid</option>
+                  <option value="ELECTRIC">Electric</option>
+                  <option value="SPORT">Sport</option>
+                  <option value="ADAPTIVE">Adaptive</option>
+                  <option value="BATTERY CONTROL">
+                      Battery Control
+                  </option>
+              </select>
+
+              <label for="gear">Gear</label>
+
+              <select id="gear">
+                  <option>P</option>
+                  <option>R</option>
+                  <option>N</option>
+                  <option selected>D</option>
+                  <option>S</option>
+                  <option>M</option>
+              </select>
+
+        </div>
+
+
+
+
+
+        <div class="panel">
+            <h2>Music simulation</h2>
+
+              <div id="trackTitle">Midnight Drive</div>
+              <div id="trackArtist">Night Avenue</div>
+
+              <div class="button-row">
+                  <button id="previous">Previous</button>
+                  <button id="playPause">Pause</button>
+                  <button id="next">Next</button>
+              </div>
+
+              <label class="slider-label" for="seek">
+                  Playback
+                  <output id="playbackTime">1:26 / 3:20</output>
+              </label>
+
+              <input type="range" id="seek"
+                  min="0" max="200" value="86">
+
+              <div class="button-row">
+                  <button id="showMusic">Open Music BC</button>
+              </div>
+
+              <h2 style="margin-top:24px">
+                  Runtime controls
+              </h2>
+
+              <div class="button-row">
+                  <button id="start">Start</button>
+                  <button id="stop">Stop</button>
+                  <button id="reset">Reset</button>
+              </div>
+
+            <div class="subtitle">
+                All tracks and telemetry are simulated.
+                No actual audio playback or vehicle connection.
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Fault simulation</h2>
+
+              <label class="toggle fault">
+                  Vehicle warning
+                  <input type="checkbox" data-fault="warning">
+              </label>
+
+              <label class="toggle fault">
+                  Connection lost
+                  <input type="checkbox" data-fault="connectionLost">
+              </label>
+
+              <label class="toggle fault">
+                  Renderer failure
+                  <input type="checkbox" data-fault="rendererLost">
+              </label>
+
+
+
+
+
+              <label class="toggle fault">
+                  Pause vehicle telemetry
+                  <input type="checkbox" data-fault="telemetryPaused">
+              </label>
+
+              <label class="toggle fault">
+                  Pause media updates
+                  <input type="checkbox" data-fault="mediaPaused">
+              </label>
+
+              <label class="toggle fault">
+                  Ignition off
+                  <input type="checkbox" data-fault="ignitionOff">
+              </label>
+
+              <label class="toggle fault">
+                  Vehicle not ready
+                  <input type="checkbox" data-fault="vehicleNotReady">
+              </label>
+
+              <div class="button-row" style="margin-top:15px">
+                  <button id="clearFaults">Clear all faults</button>
+              </div>
+
+        </div>
+
+        <div class="panel wide">
+            <h2>Runtime diagnostics</h2>
+            <pre id="diagnostics">Waiting for runtime...</pre>
+        </div>
+
+    </section>
+
+    <footer>
+        ID7-FullMap v0.13.0 · Offline Graphics Runtime<br>
+        Simulation only. Live telemetry, physical BC interception,
+        native graphics submission and vehicle rendering are disabled.
+        Factory cluster restoration has not been verified.
+        The navigation map is illustrative.
+    </footer>
+
+    </main>
+
+    <script src="runtime_browser.js"></script>
+    <script src="premium_display.js?v=0130"></script>
+
+    <script>
+    "use strict";
+
+    (function () {
+
+        var WIDTH = 1920;
+        var HEIGHT = 720;
+
+        var runtime = null;
+        var gl = null;
+        var program = null;
+        var uniforms = {};
+        var recoveryStarted = null;
+
+
+
+
+
+        var lastUIUpdate = 0;
+
+        function el(id) {
+            return document.getElementById(id);
+        }
+
+        var mapCanvas = el("mapCanvas");
+        var gaugeCanvas = el("gaugeCanvas");
+        var overlayCanvas = el("overlayCanvas");
+
+        var map = mapCanvas.getContext("2d");
+        var overlay = overlayCanvas.getContext("2d");
+
+        function showError(error) {
+
+              el("errorBox").style.display = "block";
+
+              el("errorBox").textContent =
+                  error.message || String(error);
+
+              el("stateBadge").textContent =
+                  "RUNTIME ERROR";
+
+              el("stateBadge").style.color =
+                  "#ff7777";
+
+              el("fallback").style.display = "flex";
+
+              el("fallbackTitle").textContent =
+                  "Runtime unavailable";
+
+              el("fallbackReason").textContent =
+                  error.message || String(error);
+        }
+
+        function compileShader(type, source) {
+
+              var shader = gl.createShader(type);
+
+              gl.shaderSource(shader, source);
+              gl.compileShader(shader);
+
+              if (!gl.getShaderParameter(
+                   shader, gl.COMPILE_STATUS
+              )) {
+
+                     var message =
+                         gl.getShaderInfoLog(shader);
+
+                     gl.deleteShader(shader);
+
+                     throw new Error(
+                         "Shader compilation failed: " +
+                         message
+                     );
+              }
+
+              return shader;
+
+
+
+
+
+        }
+
+        function initializeWebGL(source) {
+
+              gl = gaugeCanvas.getContext("webgl", {
+                  alpha: true,
+                  premultipliedAlpha: false,
+                  antialias: true
+              });
+
+              if (!gl) {
+                  throw new Error("WebGL unavailable");
+              }
+
+              /*
+               * Preview-only shader substitution.
+               *
+               * Original repository shader remains
+               * unchanged. Vehicle protections are
+               * not modified.
+               */
+
+              var protectedEntry =
+                  "gl_FragColor = protectedGauges(p);";
+
+              if (source.indexOf(protectedEntry) === -1) {
+
+                     throw new Error(
+                         "Protected shader entry not found"
+                     );
+              }
+
+              var previewSource = source.replace(
+                  protectedEntry,
+                  "gl_FragColor = previewGauges(p);"
+              );
+
+              if (!/^\s*#version/.test(previewSource)) {
+
+                     previewSource =
+                         "#version 100\n" +
+                         previewSource;
+              }
+
+              var vertexSource = [
+                  "attribute vec2 a_position;",
+                  "void main() {",
+                  "gl_Position = vec4(a_position, 0.0, 1.0);",
+                  "}"
+              ].join("\n");
+
+              var vertex = compileShader(
+                  gl.VERTEX_SHADER,
+                  vertexSource
+              );
+
+              var fragment = compileShader(
+                  gl.FRAGMENT_SHADER,
+
+
+
+
+
+                     previewSource
+              );
+
+              program = gl.createProgram();
+
+              gl.attachShader(program, vertex);
+              gl.attachShader(program, fragment);
+              gl.linkProgram(program);
+
+              if (!gl.getProgramParameter(
+                   program, gl.LINK_STATUS
+              )) {
+
+                     throw new Error(
+                         "Shader linking failed: " +
+                         gl.getProgramInfoLog(program)
+                     );
+              }
+
+              gl.useProgram(program);
+
+              var buffer = gl.createBuffer();
+
+              gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+
+              gl.bufferData(
+                  gl.ARRAY_BUFFER,
+                  new Float32Array([
+                      -1, -1,
+                       1, -1,
+                      -1, 1,
+                       1, 1
+                  ]),
+                  gl.STATIC_DRAW
+              );
+
+              var position = gl.getAttribLocation(
+                  program,
+                  "a_position"
+              );
+
+              gl.enableVertexAttribArray(position);
+
+              gl.vertexAttribPointer(
+                  position,
+                  2,
+                  gl.FLOAT,
+                  false,
+                  0,
+                  0
+              );
+
+              [
+                     "u_resolution",
+                     "u_speed",
+                     "u_power",
+                     "u_theme",
+                     "u_bcMode",
+
+
+
+
+
+                  "u_accent"
+              ].forEach(function (name) {
+
+                     uniforms[name] =
+                         gl.getUniformLocation(
+                             program, name
+                         );
+              });
+
+              gl.viewport(0, 0, WIDTH, HEIGHT);
+
+              gl.clearColor(0, 0, 0, 0);
+
+              gl.disable(gl.BLEND);
+        }
+
+        function findLayer(frame, id) {
+
+              if (!frame || !frame.layers) {
+                  return null;
+              }
+
+              for (var i = 0; i < frame.layers.length; i++) {
+
+                     if (frame.layers[i].id === id) {
+                         return frame.layers[i];
+                     }
+              }
+
+              return null;
+        }
+
+        function clearDisplay() {
+
+              map.clearRect(0, 0, WIDTH, HEIGHT);
+
+              overlay.clearRect(0, 0, WIDTH, HEIGHT);
+
+              if (gl) {
+                  gl.clear(gl.COLOR_BUFFER_BIT);
+              }
+        }
+
+        function roundedRect(ctx, x, y, w, h, r) {
+
+              ctx.beginPath();
+              ctx.moveTo(x + r, y);
+              ctx.lineTo(x + w - r, y);
+
+              ctx.quadraticCurveTo(
+                  x + w, y, x + w, y + r
+              );
+
+              ctx.lineTo(x + w, y + h - r);
+
+              ctx.quadraticCurveTo(
+                  x + w, y + h, x + w - r, y + h
+              );
+
+
+
+
+
+              ctx.lineTo(x + r, y + h);
+
+              ctx.quadraticCurveTo(
+                  x, y + h, x, y + h - r
+              );
+
+              ctx.lineTo(x, y + r);
+
+              ctx.quadraticCurveTo(
+                  x, y, x + r, y
+              );
+
+              ctx.closePath();
+        }
+
+        function drawText(
+            ctx, value, x, y, size, color, weight
+        ) {
+
+              ctx.font =
+                  (weight || 400) + " " +
+                  size + "px -apple-system, Arial, sans-serif";
+
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillStyle = color;
+
+              ctx.fillText(
+                  String(value), x, y
+              );
         }
 
         /*
-         * Preview-only shader substitution.
+         * Illustrative map.
          *
-         * Original repository shader remains
-         * unchanged. Vehicle protections are
-         * not modified.
+         * This is not Apple Maps and does not
+         * represent live navigation.
          */
 
-        var protectedEntry =
-            "gl_FragColor = protectedGauges(p);";
+        function drawMap(layer, night) {
 
-        if (source.indexOf(protectedEntry) === -1) {
+              map.fillStyle = night
+                  ? "#080d14"
+                  : "#29333b";
 
-            throw new Error(
-                "Protected shader entry not found"
-            );
+              map.fillRect(0, 0, WIDTH, HEIGHT);
+
+              if (!layer || !layer.visible) {
+                  return;
+              }
+
+              var b = layer.bounds;
+
+              map.save();
+
+              map.beginPath();
+
+
+
+
+
+              map.rect(
+                  b.x, b.y, b.width, b.height
+              );
+
+              map.clip();
+
+              map.fillStyle = night
+                  ? "#17232d"
+                  : "#c5cbd0";
+
+              map.fillRect(
+                  b.x, b.y, b.width, b.height
+              );
+
+              /*
+               * Simulated parks and city blocks.
+               */
+
+              for (var row = 0; row < 8; row++) {
+
+                     for (var col = 0; col < 15; col++) {
+
+                            var x = 100 + col * 130;
+                            var y = row * 100 - 20;
+
+                            var park =
+                                (row * 7 + col * 3) % 11 === 0;
+
+                            map.fillStyle = park
+                                ? (night ? "#203d36" : "#9dbb9c")
+                                : (night ? "#202c36" : "#d4d9dc");
+
+                            map.fillRect(
+                                x + 8, y + 8, 110, 78
+                            );
+                     }
+              }
+
+              map.strokeStyle = night
+                  ? "#45515d"
+                  : "#f4f5f6";
+
+              map.lineWidth = 8;
+
+              for (var i = 0; i < 16; i++) {
+
+                     map.beginPath();
+
+                     map.moveTo(
+                         80 + i * 130, 0
+                     );
+
+                     map.lineTo(
+                         140 + i * 130, HEIGHT
+                     );
+
+                     map.stroke();
+              }
+
+
+
+
+
+              for (var j = 0; j < 9; j++) {
+
+                     map.beginPath();
+
+                     map.moveTo(0, j * 100);
+
+                     map.lineTo(
+                         WIDTH, j * 100 + 45
+                     );
+
+                     map.stroke();
+              }
+
+              /*
+               * Main roads.
+               */
+
+              map.strokeStyle = night
+                  ? "#65717e"
+                  : "#ffffff";
+
+              map.lineWidth = 17;
+
+              map.beginPath();
+              map.moveTo(0, 250);
+              map.lineTo(WIDTH, 290);
+              map.stroke();
+
+              map.beginPath();
+              map.moveTo(960, 0);
+              map.lineTo(1040, HEIGHT);
+              map.stroke();
+
+              /*
+               * Simulated route.
+               */
+
+              map.lineCap = "round";
+              map.lineJoin = "round";
+
+              map.strokeStyle = "#0b3158";
+              map.lineWidth = 23;
+
+              function route() {
+
+                     map.beginPath();
+
+                     map.moveTo(990, 630);
+                     map.lineTo(965, 390);
+                     map.lineTo(950, 270);
+                     map.lineTo(1240, 275);
+                     map.lineTo(1220, 70);
+              }
+
+              route();
+              map.stroke();
+
+
+
+
+
+              map.strokeStyle = "#419eff";
+              map.lineWidth = 13;
+
+              route();
+              map.stroke();
+
+              var labelColor = night
+                  ? "#aebdca"
+                  : "#48545e";
+
+              drawText(
+                  map, "OAK LAWN",
+                  760, 165, 22,
+                  labelColor, 600
+              );
+
+              drawText(
+                  map, "95th Street",
+                  1140, 250, 18,
+                  labelColor
+              );
+
+              drawText(
+                  map, "Southwest Highway",
+                  750, 465, 16,
+                  labelColor
+              );
+
+              drawText(
+                  map, "CHICAGO RIDGE",
+                  1190, 540, 18,
+                  labelColor
+              );
+
+              /*
+               * Vehicle position indicator.
+               */
+
+              map.beginPath();
+              map.arc(972, 410, 25, 0, Math.PI * 2);
+
+              map.fillStyle = "#163c64";
+              map.fill();
+
+              map.beginPath();
+              map.moveTo(972, 388);
+              map.lineTo(988, 432);
+              map.lineTo(972, 423);
+              map.lineTo(956, 432);
+              map.closePath();
+
+              map.fillStyle = "#eaf6ff";
+              map.fill();
+
+              map.strokeStyle = "#339bff";
+              map.lineWidth = 3;
+              map.stroke();
+
+
+
+
+
+              map.restore();
+
+              /*
+               * Gauge readability gradients.
+               */
+
+              var left = map.createLinearGradient(
+                  0, 0, 690, 0
+              );
+
+              left.addColorStop(0, "rgba(3,6,10,1)");
+              left.addColorStop(0.5, "rgba(3,6,10,.88)");
+              left.addColorStop(1, "rgba(3,6,10,0)");
+
+              map.fillStyle = left;
+              map.fillRect(0, 0, 690, HEIGHT);
+
+              var right = map.createLinearGradient(
+                  WIDTH, 0, 1230, 0
+              );
+
+              right.addColorStop(0, "rgba(3,6,10,1)");
+              right.addColorStop(0.5, "rgba(3,6,10,.88)");
+              right.addColorStop(1, "rgba(3,6,10,0)");
+
+              map.fillStyle = right;
+
+              map.fillRect(
+                  1230, 0, WIDTH - 1230, HEIGHT
+              );
+
+              var bottom = map.createLinearGradient(
+                  0, 720, 0, 550
+              );
+
+              bottom.addColorStop(0, "#05080d");
+              bottom.addColorStop(1, "rgba(5,8,13,0)");
+
+              map.fillStyle = bottom;
+              map.fillRect(0, 550, WIDTH, 170);
         }
 
-        var previewSource = source.replace(
-            protectedEntry,
-            "gl_FragColor = previewGauges(p);"
-        );
+        function setScalarUniform(name, value) {
 
-        if (!/^\s*#version/.test(previewSource)) {
+              var location = uniforms[name];
 
-            previewSource =
-                "#version 100\n" +
-                previewSource;
+              if (location === null) {
+                  return;
+              }
+
+              /*
+               * Respect the shader's declared
+               * scalar uniform type.
+               */
+
+              var count = gl.getProgramParameter(
+                  program, gl.ACTIVE_UNIFORMS
+              );
+
+
+
+
+
+              for (var i = 0; i < count; i++) {
+
+                     var info = gl.getActiveUniform(
+                         program, i
+                     );
+
+                     if (info.name === name) {
+
+                            if (
+                                   info.type === gl.INT ||
+                                   info.type === gl.BOOL
+                            ) {
+
+                                   gl.uniform1i(
+                                       location, Math.round(value)
+                                   );
+
+                            } else {
+
+                                   gl.uniform1f(
+                                       location, value
+                                   );
+                            }
+
+                            return;
+                     }
+              }
         }
 
-        var vertexSource = [
-            "attribute vec2 a_position;",
-            "void main() {",
-            "gl_Position = vec4(a_position, 0.0, 1.0);",
-            "}"
-        ].join("\n");
+        function drawGauges(layer) {
 
-        var vertex = compileShader(
-            gl.VERTEX_SHADER,
-            vertexSource
-        );
+              gl.clear(gl.COLOR_BUFFER_BIT);
 
-        var fragment = compileShader(
-            gl.FRAGMENT_SHADER,
-            previewSource
-        );
+              if (!layer || !layer.visible) {
+                  return;
+              }
 
-        program = gl.createProgram();
+              var u = layer.content.uniforms;
 
-        gl.attachShader(program, vertex);
-        gl.attachShader(program, fragment);
-        gl.linkProgram(program);
+              gl.useProgram(program);
 
-        if (!gl.getProgramParameter(
-            program, gl.LINK_STATUS
-        )) {
+              gl.uniform2f(
+                  uniforms.u_resolution,
+                  WIDTH,
+                  HEIGHT
+              );
 
-            throw new Error(
-                "Shader linking failed: " +
-                gl.getProgramInfoLog(program)
-            );
+              setScalarUniform("u_speed", u.u_speed);
+              setScalarUniform("u_power", u.u_power);
+              setScalarUniform("u_theme", u.u_theme);
+              setScalarUniform("u_bcMode", u.u_bcMode);
+
+              gl.uniform3fv(
+                  uniforms.u_accent,
+                  new Float32Array(u.u_accent)
+              );
+
+
+
+
+
+              gl.drawArrays(
+                  gl.TRIANGLE_STRIP, 0, 4
+              );
         }
 
-        gl.useProgram(program);
+        function drawArtwork(layer, track) {
 
-        var buffer = gl.createBuffer();
+              if (!layer || !layer.visible) {
+                  return;
+              }
 
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+              var b = layer.bounds;
 
-        gl.bufferData(
-            gl.ARRAY_BUFFER,
-            new Float32Array([
-                -1, -1,
-                 1, -1,
-                -1,  1,
-                 1,  1
-            ]),
-            gl.STATIC_DRAW
-        );
+              var colors = track.artwork.colors;
 
-        var position = gl.getAttribLocation(
-            program,
-            "a_position"
-        );
+              var gradient =
+                  overlay.createLinearGradient(
+                      b.x, b.y,
+                      b.x + b.width,
+                      b.y + b.height
+                  );
 
-        gl.enableVertexAttribArray(position);
+              gradient.addColorStop(0, colors[0]);
+              gradient.addColorStop(1, colors[1]);
 
-        gl.vertexAttribPointer(
-            position,
-            2,
-            gl.FLOAT,
-            false,
-            0,
-            0
-        );
+              overlay.save();
 
-        [
-            "u_resolution",
-            "u_speed",
-            "u_power",
-            "u_theme",
-            "u_bcMode",
-            "u_accent"
-        ].forEach(function (name) {
+              roundedRect(
+                  overlay,
+                  b.x, b.y,
+                  b.width, b.height,
+                  12
+              );
 
-            uniforms[name] =
-                gl.getUniformLocation(
-                    program, name
-                );
-        });
+              overlay.clip();
 
-        gl.viewport(0, 0, WIDTH, HEIGHT);
+              overlay.fillStyle = gradient;
 
-        gl.clearColor(0, 0, 0, 0);
+              overlay.fillRect(
+                  b.x, b.y,
+                  b.width, b.height
+              );
 
-        gl.disable(gl.BLEND);
-    }
+              overlay.strokeStyle =
+                  "rgba(255,255,255,.22)";
 
-    function findLayer(frame, id) {
+              overlay.lineWidth = 2;
 
-        if (!frame || !frame.layers) {
-            return null;
+              for (var i = 0; i < 8; i++) {
+
+                     overlay.beginPath();
+
+                     overlay.arc(
+                         b.x + b.width / 2,
+                         b.y + b.height / 2,
+                         20 + i * 13,
+                         0,
+                         Math.PI * 2
+
+
+
+
+
+                     );
+
+                     overlay.stroke();
+              }
+
+              drawText(
+                  overlay,
+                  "\u266B",
+                  b.x + b.width / 2,
+                  b.y + b.height / 2,
+                  72,
+                  "#ffffff",
+                  500
+              );
+
+              overlay.restore();
         }
 
-        for (var i = 0; i < frame.layers.length; i++) {
+        function drawPanel(layer, artwork, track, premiumMusic) {
 
-            if (frame.layers[i].id === id) {
-                return frame.layers[i];
-            }
+              if (!layer || !layer.visible) {
+                  return;
+              }
+
+              var b = layer.bounds;
+
+              var content =
+                  layer.content &&
+                  layer.content.content;
+
+              if (!content) {
+                  return;
+              }
+
+              roundedRect(
+                  overlay,
+                  b.x, b.y,
+                  b.width, b.height,
+                  20
+              );
+
+              overlay.fillStyle =
+                  "rgba(9,15,23,.94)";
+
+              overlay.fill();
+
+              overlay.strokeStyle =
+                  "rgba(125,160,190,.20)";
+
+              overlay.lineWidth = 2;
+              overlay.stroke();
+
+              if (content.type === "music") {
+
+                     drawArtwork(artwork, track);
+
+                     if (content.metadata && !premiumMusic) {
+
+
+
+
+
+                            var progress =
+                                Number(content.metadata.progress);
+
+                            if (!isFinite(progress)) {
+                                progress = 0;
+                            }
+
+                            progress = Math.max(
+                                0, Math.min(1, progress)
+                            );
+
+                            roundedRect(
+                                overlay,
+                                1560, 493, 250, 5, 2
+                            );
+
+                            overlay.fillStyle = "#34404d";
+                            overlay.fill();
+
+                            if (progress > 0) {
+
+                                  roundedRect(
+                                      overlay,
+                                      1560, 493,
+                                      250 * progress,
+                                      5, 2
+                                  );
+
+                                  overlay.fillStyle = "#69c8ff";
+                                  overlay.fill();
+                            }
+
+                     } else if (!content.metadata) {
+
+                            drawText(
+                                overlay,
+                                "MEDIA UNAVAILABLE",
+                                1685, 335, 21,
+                                "#8c9aab", 500
+                            );
+                     }
+              }
+
+              if (
+                     content.type === "g-force" &&
+                     content.valid
+              ) {
+
+                     var cx = 1685;
+                     var cy = 280;
+                     var radius = 100;
+
+                     overlay.strokeStyle =
+                         "rgba(150,180,210,.28)";
+
+                     overlay.lineWidth = 2;
+
+                     for (var ring = 1; ring <= 3; ring++) {
+
+
+
+
+
+                            overlay.beginPath();
+
+                            overlay.arc(
+                                cx, cy,
+                                radius * ring / 3,
+                                0, Math.PI * 2
+                            );
+
+                            overlay.stroke();
+                     }
+
+                     overlay.beginPath();
+
+                     overlay.moveTo(cx - radius, cy);
+                     overlay.lineTo(cx + radius, cy);
+
+                     overlay.moveTo(cx, cy - radius);
+                     overlay.lineTo(cx, cy + radius);
+
+                     overlay.stroke();
+
+                     var dx = content.lateral * radius;
+                     var dy = -content.longitudinal * radius;
+
+                     var length = Math.sqrt(
+                         dx * dx + dy * dy
+                     );
+
+                     if (length > radius) {
+
+                            dx *= radius / length;
+                            dy *= radius / length;
+                     }
+
+                     overlay.beginPath();
+
+                     overlay.arc(
+                         cx + dx,
+                         cy + dy,
+                         10,
+                         0,
+                         Math.PI * 2
+                     );
+
+                     overlay.fillStyle = "#69c8ff";
+                     overlay.fill();
+              }
         }
 
-        return null;
-    }
+        function drawBottomBar(layer) {
 
-    function clearDisplay() {
+              if (!layer || !layer.visible) {
+                  return;
+              }
 
-        map.clearRect(0, 0, WIDTH, HEIGHT);
+              overlay.fillStyle =
+                  "rgba(5,9,14,.98)";
 
-        overlay.clearRect(0, 0, WIDTH, HEIGHT);
 
-        if (gl) {
-            gl.clear(gl.COLOR_BUFFER_BIT);
+
+
+
+              overlay.fillRect(
+                  0, 650, WIDTH, 70
+              );
+
+              overlay.fillStyle = "#25303b";
+
+              overlay.fillRect(
+                  0, 650, WIDTH, 1
+              );
+
+              drawText(
+                  overlay, "FUEL RANGE",
+                  180, 669, 13, "#8596a8", 500
+              );
+
+              drawText(
+                  overlay, "ELECTRIC RANGE",
+                  1300, 669, 13, "#8596a8", 500
+              );
+
+              drawText(
+                  overlay, "BATTERY",
+                  1630, 669, 13, "#8596a8", 500
+              );
         }
-    }
-
-    function roundedRect(ctx, x, y, w, h, r) {
-
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-
-        ctx.quadraticCurveTo(
-            x + w, y, x + w, y + r
-        );
-
-        ctx.lineTo(x + w, y + h - r);
-
-        ctx.quadraticCurveTo(
-            x + w, y + h, x + w - r, y + h
-        );
-
-        ctx.lineTo(x + r, y + h);
-
-        ctx.quadraticCurveTo(
-            x, y + h, x, y + h - r
-        );
-
-        ctx.lineTo(x, y + r);
-
-        ctx.quadraticCurveTo(
-            x, y, x + r, y
-        );
-
-        ctx.closePath();
-    }
-
-    function drawText(
-        ctx, value, x, y, size, color, weight
-    ) {
-
-        ctx.font =
-            (weight || 400) + " " +
-            size + "px -apple-system, Arial, sans-serif";
-
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = color;
-
-        ctx.fillText(
-            String(value), x, y
-        );
-    }
-
-    /*
-     * Illustrative map.
-     *
-     * This is not Apple Maps and does not
-     * represent live navigation.
-     */
-
-    function drawMap(layer, night) {
-
-        map.fillStyle = night
-            ? "#080d14"
-            : "#29333b";
-
-        map.fillRect(0, 0, WIDTH, HEIGHT);
-
-        if (!layer || !layer.visible) {
-            return;
-        }
-
-        var b = layer.bounds;
-
-        map.save();
-
-        map.beginPath();
-
-        map.rect(
-            b.x, b.y, b.width, b.height
-        );
-
-        map.clip();
-
-        map.fillStyle = night
-            ? "#17232d"
-            : "#c5cbd0";
-
-        map.fillRect(
-            b.x, b.y, b.width, b.height
-        );
 
         /*
-         * Simulated parks and city blocks.
+         * Draw text from the actual graphics
+         * session's dynamic text layer.
          */
 
-        for (var row = 0; row < 8; row++) {
+        function drawCommands(layer, frame, premiumGauges, premiumMusic, bcMode) {
 
-            for (var col = 0; col < 15; col++) {
+              if (!layer || !layer.visible) {
+                  return;
+              }
 
-                var x = 100 + col * 130;
-                var y = row * 100 - 20;
+              var commands = layer.content.commands;
 
-                var park =
-                    (row * 7 + col * 3) % 11 === 0;
+              if (!Array.isArray(commands)) {
+                  return;
+              }
 
-                map.fillStyle = park
-                    ? (night ? "#203d36" : "#9dbb9c")
-                    : (night ? "#202c36" : "#d4d9dc");
+              var sizes = {
+                  speed: 112,
+                  power: 65,
+                  unit: 24,
+                  bottomValue: 25,
+                  drivingMode: 25,
+                  mediaTitle: 28,
+                  mediaArtist: 21,
+                  mediaAlbum: 18,
+                  mediaTime: 16,
+                  gaugeLabel: 20,
+                  warning: 38
+              };
 
-                map.fillRect(
-                    x + 8, y + 8, 110, 78
-                );
-            }
+
+
+
+
+              commands.forEach(function (command) {
+
+                     if (
+                            command.vehicleOutput !== false ||
+                            !isFinite(command.x) ||
+                            !isFinite(command.y)
+                     ) {
+                            return;
+                     }
+
+                     if (premiumMusic && command.id.indexOf("media_") === 0) {
+                         return;
+                     }
+                     if (premiumGauges && command.y < 650 && (
+                         command.x < 500 ||
+                         (bcMode === 0 && command.x > 1420) ||
+                         command.id === "compact_power"
+                     )) {
+                         return;
+                     }
+                     var style = command.style;
+
+                     var size =
+                         Number(command.fontSize) ||
+                         Number(command.size) ||
+                         sizes[style] ||
+                         24;
+
+                     var color =
+                         typeof command.color === "string"
+                             ? command.color
+                             : "#edf4fc";
+
+                     var y = command.y;
+
+                     /*
+                      * Move music metadata upward when
+                      * album artwork is disabled.
+                      */
+
+                     if (
+                            frame.musicMetadataVisible === true &&
+                            frame.artworkVisible === false &&
+                            command.id.indexOf("media_") === 0
+                     ) {
+
+                            if (command.id === "media_title") {
+                                y = 270;
+                            }
+
+                            if (command.id === "media_artist") {
+                                y = 310;
+                            }
+
+                            if (command.id === "media_album") {
+                                y = 345;
+                            }
+                     }
+
+                     overlay.save();
+
+                     overlay.font =
+                         "500 " + size +
+                         "px -apple-system, Arial, sans-serif";
+
+                     overlay.textAlign = "center";
+                     overlay.textBaseline = "middle";
+                     overlay.fillStyle = color;
+
+
+
+
+
+                     var maxWidth =
+                         command.id.indexOf("media_") === 0
+                             ? 340
+                             : 420;
+
+                     overlay.fillText(
+                         String(command.text),
+                         command.x,
+                         y,
+                         maxWidth
+                     );
+
+                     overlay.restore();
+              });
         }
 
-        map.strokeStyle = night
-            ? "#45515d"
-            : "#f4f5f6";
+        function drawGuidance(layer) {
 
-        map.lineWidth = 8;
+              if (!layer || !layer.visible) {
+                  return;
+              }
 
-        for (var i = 0; i < 16; i++) {
+              var content = layer.content || {};
 
-            map.beginPath();
+              if (!content.instruction) {
+                  return;
+              }
 
-            map.moveTo(
-                80 + i * 130, 0
-            );
+              roundedRect(
+                  overlay, 710, 80, 500, 90, 12
+              );
 
-            map.lineTo(
-                140 + i * 130, HEIGHT
-            );
+              overlay.fillStyle =
+                  "rgba(8,15,23,.95)";
 
-            map.stroke();
+              overlay.fill();
+
+              drawText(
+                  overlay,
+                  content.instruction,
+                  960, 110, 25, "#ffffff", 500
+              );
+
+              drawText(
+                  overlay,
+                  content.distance || "",
+                  960, 145, 19, "#a8bfd2"
+              );
         }
 
-        for (var j = 0; j < 9; j++) {
+        function showFallback(frame, status) {
 
-            map.beginPath();
+              clearDisplay();
 
-            map.moveTo(0, j * 100);
+              el("fallback").style.display = "flex";
 
-            map.lineTo(
-                WIDTH, j * 100 + 45
-            );
+              var state = frame
 
-            map.stroke();
+
+
+
+
+                     ? frame.state
+                     : "stopped";
+
+              el("fallbackTitle").textContent =
+                  state === "recovering"
+                      ? "Recovering graphics session"
+                      : "Custom display inactive";
+
+              el("fallbackReason").textContent =
+                  status.lastError ||
+                  (frame && frame.reason) ||
+                  "Simulation fallback";
+
+              if (state === "recovering") {
+
+                     if (recoveryStarted === null) {
+
+                            recoveryStarted =
+                                performance.now();
+                     }
+
+                     var elapsed =
+                         performance.now() -
+                         recoveryStarted;
+
+                     el("recoveryBar").style.width =
+                         Math.min(
+                             100, elapsed / 30
+                         ) + "%";
+
+              } else {
+
+                     recoveryStarted = null;
+
+                     el("recoveryBar").style.width =
+                         "0%";
+              }
         }
 
-        /*
-         * Main roads.
-         */
+        function render(frame, status) {
 
-        map.strokeStyle = night
-            ? "#65717e"
-            : "#ffffff";
+              if (
+                     !frame ||
+                     frame.customDisplayVisible !== true
+              ) {
 
-        map.lineWidth = 17;
+                     showFallback(frame, status);
 
-        map.beginPath();
-        map.moveTo(0, 250);
-        map.lineTo(WIDTH, 290);
-        map.stroke();
+              } else {
 
-        map.beginPath();
-        map.moveTo(960, 0);
-        map.lineTo(1040, HEIGHT);
-        map.stroke();
+                     if (
+                            frame.simulationOnly !== true ||
+                            frame.nativeOutputEnabled !== false ||
+                            frame.vehicleOutputAllowed !== false
+                     ) {
 
-        /*
-         * Simulated route.
-         */
+                            throw new Error(
+                                "Unsafe graphics frame rejected"
 
-        map.lineCap = "round";
-        map.lineJoin = "round";
 
-        map.strokeStyle = "#0b3158";
-        map.lineWidth = 23;
 
-        function route() {
 
-            map.beginPath();
 
-            map.moveTo(990, 630);
-            map.lineTo(965, 390);
-            map.lineTo(950, 270);
-            map.lineTo(1240, 275);
-            map.lineTo(1220, 70);
+                            );
+                     }
+
+                     recoveryStarted = null;
+
+                     el("fallback").style.display =
+                         "none";
+
+                     var navigation = findLayer(
+                         frame, "navigation_map"
+                     );
+
+                     var gauges = findLayer(
+                         frame, "gauge_overlay"
+                     );
+
+                     var panel = findLayer(
+                         frame, "bc_panel"
+                     );
+
+                     var artwork = findLayer(
+                         frame, "album_artwork"
+                     );
+
+                     var bottom = findLayer(
+                         frame, "bottom_bar"
+                     );
+
+                     var text = findLayer(
+                         frame, "dynamic_text"
+                     );
+
+                     var guidance = findLayer(
+                         frame, "navigation_guidance"
+                     );
+
+                     drawMap(
+                         navigation,
+                         status.preferences.nightMode
+                     );
+
+                     drawGauges(gauges);
+
+                     overlay.clearRect(
+                         0, 0, WIDTH, HEIGHT
+                     );
+
+                     var premium = window.ID7PremiumDisplay;
+                     var u = gauges && gauges.visible && gauges.content.uniforms;
+                     var bcMode = u ? u.u_bcMode : 0;
+                     var accent = u && Array.isArray(u.u_accent)
+                         ? "#" + u.u_accent.map(function (v) {
+                             return ("0" + Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16)).slice(-2);
+                         }).join("") : "#69c8ff";
+                     var metadata = panel && panel.visible && panel.content &&
+                         panel.content.content && panel.content.content.metadata;
+                     var premiumMusic = !!(premium && metadata && bcMode === 1 &&
+                         frame.musicMetadataVisible === true);
+
+                     drawPanel(panel, artwork, runtime.getTrack(), premiumMusic);
+                     drawBottomBar(bottom);
+
+                     var premiumGauges = !!(premium && u && premium.drawGauges(overlay, {
+                         simulationOnly: true,
+                         vehicleOutputAllowed: false,
+                         visible: true,
+                         theme: u.u_theme,
+                         bcMode: bcMode,
+                         speedMph: u.u_speed,
+                         powerPercent: u.u_power,
+                         accent: accent
+                     }));
+
+                     if (premiumMusic) {
+                         premiumMusic = premium.drawMusicMetadata(overlay, {
+                             simulationOnly: true,
+                             vehicleOutputAllowed: false,
+                             visible: true,
+                             artworkVisible: frame.artworkVisible === true,
+                             title: metadata.title,
+                             artist: metadata.artist,
+                             album: metadata.album,
+                             progress: metadata.progress,
+                             elapsed: metadata.elapsed,
+                             duration: metadata.duration,
+                             accent: accent
+                         });
+                     }
+                     drawCommands(text, frame, premiumGauges, premiumMusic, bcMode);
+
+                     drawGuidance(guidance);
+
+
+
+
+
+              }
+
+              var now = performance.now();
+
+              if (now - lastUIUpdate >= 150) {
+
+                     lastUIUpdate = now;
+
+                     updateUI(frame, status);
+              }
         }
 
-        route();
-        map.stroke();
+        function formatTime(seconds) {
 
-        map.strokeStyle = "#419eff";
-        map.lineWidth = 13;
+              seconds = Math.max(
+                  0, Math.floor(seconds)
+              );
 
-        route();
-        map.stroke();
+              var minutes =
+                  Math.floor(seconds / 60);
 
-        var labelColor = night
-            ? "#aebdca"
-            : "#48545e";
+              var remainder = seconds % 60;
 
-        drawText(
-            map, "OAK LAWN",
-            760, 165, 22,
-            labelColor, 600
-        );
-
-        drawText(
-            map, "95th Street",
-            1140, 250, 18,
-            labelColor
-        );
-
-        drawText(
-            map, "Southwest Highway",
-            750, 465, 16,
-            labelColor
-        );
-
-        drawText(
-            map, "CHICAGO RIDGE",
-            1190, 540, 18,
-            labelColor
-        );
-
-        /*
-         * Vehicle position indicator.
-         */
-
-        map.beginPath();
-        map.arc(972, 410, 25, 0, Math.PI * 2);
-
-        map.fillStyle = "#163c64";
-        map.fill();
-
-        map.beginPath();
-        map.moveTo(972, 388);
-        map.lineTo(988, 432);
-        map.lineTo(972, 423);
-        map.lineTo(956, 432);
-        map.closePath();
-
-        map.fillStyle = "#eaf6ff";
-        map.fill();
-
-        map.strokeStyle = "#339bff";
-        map.lineWidth = 3;
-        map.stroke();
-
-        map.restore();
-
-        /*
-         * Gauge readability gradients.
-         */
-
-        var left = map.createLinearGradient(
-            0, 0, 690, 0
-        );
-
-        left.addColorStop(0, "rgba(3,6,10,1)");
-        left.addColorStop(0.5, "rgba(3,6,10,.88)");
-        left.addColorStop(1, "rgba(3,6,10,0)");
-
-        map.fillStyle = left;
-        map.fillRect(0, 0, 690, HEIGHT);
-
-        var right = map.createLinearGradient(
-            WIDTH, 0, 1230, 0
-        );
-
-        right.addColorStop(0, "rgba(3,6,10,1)");
-        right.addColorStop(0.5, "rgba(3,6,10,.88)");
-        right.addColorStop(1, "rgba(3,6,10,0)");
-
-        map.fillStyle = right;
-
-        map.fillRect(
-            1230, 0, WIDTH - 1230, HEIGHT
-        );
-
-        var bottom = map.createLinearGradient(
-            0, 720, 0, 550
-        );
-
-        bottom.addColorStop(0, "#05080d");
-        bottom.addColorStop(1, "rgba(5,8,13,0)");
-
-        map.fillStyle = bottom;
-        map.fillRect(0, 550, WIDTH, 170);
-    }
-
-    function setScalarUniform(name, value) {
-
-        var location = uniforms[name];
-
-        if (location === null) {
-            return;
+              return minutes + ":" +
+                  (remainder < 10 ? "0" : "") +
+                  remainder;
         }
 
-        /*
-         * Respect the shader's declared
-         * scalar uniform type.
-         */
+        function updateUI(frame, status) {
 
-        var count = gl.getProgramParameter(
-            program, gl.ACTIVE_UNIFORMS
-        );
+              var active = frame &&
+                  frame.customDisplayVisible === true;
 
-        for (var i = 0; i < count; i++) {
+              el("stateBadge").textContent =
+                  active
+                      ? "SIMULATION ACTIVE"
+                      : String(
+                          frame ? frame.state : "stopped"
+                      ).toUpperCase();
 
-            var info = gl.getActiveUniform(
-                program, i
-            );
+              el("stateBadge").style.color =
+                  active ? "#69e0a6" : "#ffca72";
 
-            if (info.name === name) {
+              el("fps").textContent =
+                  status.performance.fps.toFixed(1);
 
-                if (
-                    info.type === gl.INT ||
-                    info.type === gl.BOOL
-                ) {
+              el("frameTime").textContent =
+                  status.performance.averageFrameMs
+                      .toFixed(2) + " ms";
 
-                    gl.uniform1i(
-                        location, Math.round(value)
-                    );
+              el("activeFrames").textContent =
+                  status.performance.activeFrames;
 
-                } else {
+              el("visibleLayers").textContent =
+                  (frame ? frame.visibleLayerCount : 0) +
+                  " / 7";
 
-                    gl.uniform1f(
-                        location, value
-                    );
-                }
+              var p = status.preferences;
 
-                return;
-            }
-        }
-    }
 
-    function drawGauges(layer) {
 
-        gl.clear(gl.COLOR_BUFFER_BIT);
 
-        if (!layer || !layer.visible) {
-            return;
-        }
 
-        var u = layer.content.uniforms;
+              var t = status.telemetry;
 
-        gl.useProgram(program);
+              el("theme").value = p.theme;
+              el("bcMode").value = p.bcMode;
+              el("accent").value = p.accent;
 
-        gl.uniform2f(
-            uniforms.u_resolution,
-            WIDTH,
-            HEIGHT
-        );
+              el("night").checked = p.nightMode;
+              el("navigation").checked =
+                  p.navigationEnabled;
 
-        setScalarUniform("u_speed", u.u_speed);
-        setScalarUniform("u_power", u.u_power);
-        setScalarUniform("u_theme", u.u_theme);
-        setScalarUniform("u_bcMode", u.u_bcMode);
+              el("artwork").checked =
+                  p.artworkEnabled;
 
-        gl.uniform3fv(
-            uniforms.u_accent,
-            new Float32Array(u.u_accent)
-        );
+              el("automatic").checked =
+                  p.automaticSimulation;
 
-        gl.drawArrays(
-            gl.TRIANGLE_STRIP, 0, 4
-        );
-    }
+              el("speed").value =
+                  Math.round(t.speedMph);
 
-    function drawArtwork(layer, track) {
+              el("power").value =
+                  Math.round(t.powerPercent);
 
-        if (!layer || !layer.visible) {
-            return;
-        }
+              el("battery").value =
+                  Math.round(t.batteryPercent);
 
-        var b = layer.bounds;
+              el("fuel").value =
+                  Math.round(t.fuelPercent);
 
-        var colors = track.artwork.colors;
+              el("speedValue").textContent =
+                  Math.round(t.speedMph) + " mph";
 
-        var gradient =
-            overlay.createLinearGradient(
-                b.x, b.y,
-                b.x + b.width,
-                b.y + b.height
-            );
+              el("powerValue").textContent =
+                  Math.round(t.powerPercent) + "%";
 
-        gradient.addColorStop(0, colors[0]);
-        gradient.addColorStop(1, colors[1]);
+              el("batteryValue").textContent =
+                  Math.round(t.batteryPercent) + "%";
 
-        overlay.save();
+              el("fuelValue").textContent =
+                  Math.round(t.fuelPercent) + "%";
 
-        roundedRect(
-            overlay,
-            b.x, b.y,
-            b.width, b.height,
-            12
-        );
+              el("driveMode").value = t.driveMode;
+              el("gear").value = t.gear;
 
-        overlay.clip();
+              var track = runtime.getTrack();
 
-        overlay.fillStyle = gradient;
+              el("trackTitle").textContent =
+                  track.title;
 
-        overlay.fillRect(
-            b.x, b.y,
-            b.width, b.height
-        );
+              el("trackArtist").textContent =
+                  track.artist + " \u00b7 " + track.album;
 
-        overlay.strokeStyle =
-            "rgba(255,255,255,.22)";
+              el("playPause").textContent =
+                  status.playback.playing
+                      ? "Pause"
+                      : "Play";
 
-        overlay.lineWidth = 2;
+              el("seek").max =
+                  track.durationMs / 1000;
 
-        for (var i = 0; i < 8; i++) {
 
-            overlay.beginPath();
 
-            overlay.arc(
-                b.x + b.width / 2,
-                b.y + b.height / 2,
-                20 + i * 13,
-                0,
-                Math.PI * 2
-            );
 
-            overlay.stroke();
-        }
 
-        drawText(
-            overlay,
-            "\u266B",
-            b.x + b.width / 2,
-            b.y + b.height / 2,
-            72,
-            "#ffffff",
-            500
-        );
+              el("seek").value =
+                  status.playback.positionMs / 1000;
 
-        overlay.restore();
-    }
+              el("playbackTime").textContent =
+                  formatTime(
+                      status.playback.positionMs / 1000
+                  ) +
+                  " / " +
+                  formatTime(track.durationMs / 1000);
 
-    function drawPanel(layer, artwork, track) {
+              document.querySelectorAll(
+                  "[data-fault]"
+              ).forEach(function (input) {
 
-        if (!layer || !layer.visible) {
-            return;
-        }
+                     input.checked =
+                         status.faults[
+                             input.getAttribute("data-fault")
+                         ] === true;
+              });
 
-        var b = layer.bounds;
+              var lines = [
 
-        var content =
-            layer.content &&
-            layer.content.content;
+                     "Project version: " + status.version,
 
-        if (!content) {
-            return;
-        }
+                     "Loaded modules: " +
+                         status.loadedModules,
 
-        roundedRect(
-            overlay,
-            b.x, b.y,
-            b.width, b.height,
-            20
-        );
+                     "Session state: " +
+                         status.session.state,
 
-        overlay.fillStyle =
-            "rgba(9,15,23,.94)";
+                     "Session sequence: " +
+                         status.session.sequence,
 
-        overlay.fill();
+                     "Total frames: " +
+                         status.performance.totalFrames,
 
-        overlay.strokeStyle =
-            "rgba(125,160,190,.20)";
+                     "Fallback frames: " +
+                         status.performance.fallbackFrames,
 
-        overlay.lineWidth = 2;
-        overlay.stroke();
+                     "Pipeline errors: " +
+                         status.performance.renderErrors,
 
-        if (content.type === "music") {
+                     "Navigation visible: " +
+                         Boolean(frame && frame.navigationVisible),
 
-            drawArtwork(artwork, track);
+                     "Music metadata visible: " +
+                         Boolean(frame && frame.musicMetadataVisible),
 
-            if (content.metadata) {
+                     "Album artwork visible: " +
+                         Boolean(frame && frame.artworkVisible),
 
-                var progress =
-                    Number(content.metadata.progress);
+                     "Live telemetry verified: NO",
 
-                if (!isFinite(progress)) {
-                    progress = 0;
-                }
+                     "Native graphics output: DISABLED",
 
-                progress = Math.max(
-                    0, Math.min(1, progress)
-                );
+                     "Vehicle rendering: DISABLED",
 
-                roundedRect(
-                    overlay,
-                    1560, 493, 250, 5, 2
-                );
 
-                overlay.fillStyle = "#34404d";
-                overlay.fill();
 
-                if (progress > 0) {
 
-                    roundedRect(
-                        overlay,
-                        1560, 493,
-                        250 * progress,
-                        5, 2
-                    );
 
-                    overlay.fillStyle = "#69c8ff";
-                    overlay.fill();
-                }
+                     "Factory fallback verified: NO",
 
-            } else {
+                     "Last error: " +
+                         (status.lastError || "None")
+              ];
 
-                drawText(
-                    overlay,
-                    "MEDIA UNAVAILABLE",
-                    1685, 335, 21,
-                    "#8c9aab", 500
-                );
-            }
+              el("diagnostics").textContent =
+                  lines.join("\n");
         }
 
-        if (
-            content.type === "g-force" &&
-            content.valid
-        ) {
+        function bindControls() {
 
-            var cx = 1685;
-            var cy = 280;
-            var radius = 100;
+              el("theme").onchange = function () {
+                  runtime.setTheme(Number(this.value));
+              };
 
-            overlay.strokeStyle =
-                "rgba(150,180,210,.28)";
+              el("bcMode").onchange = function () {
+                  runtime.setBCMode(Number(this.value));
+              };
 
-            overlay.lineWidth = 2;
+              el("bcButton").onclick = function () {
+                  runtime.pressBC();
+              };
 
-            for (var ring = 1; ring <= 3; ring++) {
+              el("accent").onchange = function () {
+                  runtime.setAccent(this.value);
+              };
 
-                overlay.beginPath();
+              el("night").onchange = function () {
+                  runtime.setNightMode(this.checked);
+              };
 
-                overlay.arc(
-                    cx, cy,
-                    radius * ring / 3,
-                    0, Math.PI * 2
-                );
+              el("navigation").onchange = function () {
+                  runtime.setNavigationEnabled(this.checked);
+              };
 
-                overlay.stroke();
-            }
+              el("artwork").onchange = function () {
+                  runtime.setArtworkEnabled(this.checked);
+              };
 
-            overlay.beginPath();
+              el("automatic").onchange = function () {
+                  runtime.setAutomaticSimulation(this.checked);
+              };
 
-            overlay.moveTo(cx - radius, cy);
-            overlay.lineTo(cx + radius, cy);
+              function bindSlider(id, name, manual) {
 
-            overlay.moveTo(cx, cy - radius);
-            overlay.lineTo(cx, cy + radius);
+                     el(id).oninput = function () {
 
-            overlay.stroke();
+                            if (manual) {
 
-            var dx = content.lateral * radius;
-            var dy = -content.longitudinal * radius;
+                                  runtime.setAutomaticSimulation(
+                                      false
+                                  );
 
-            var length = Math.sqrt(
-                dx * dx + dy * dy
-            );
+                                  el("automatic").checked = false;
+                            }
 
-            if (length > radius) {
+                            runtime.setTelemetry(
 
-                dx *= radius / length;
-                dy *= radius / length;
-            }
 
-            overlay.beginPath();
 
-            overlay.arc(
-                cx + dx,
-                cy + dy,
-                10,
-                0,
-                Math.PI * 2
-            );
 
-            overlay.fillStyle = "#69c8ff";
-            overlay.fill();
-        }
-    }
 
-    function drawBottomBar(layer) {
+                                  name,
+                                  Number(this.value)
+                            );
+                     };
+              }
 
-        if (!layer || !layer.visible) {
-            return;
-        }
+              bindSlider("speed", "speedMph", true);
+              bindSlider("power", "powerPercent", true);
+              bindSlider("battery", "batteryPercent", false);
+              bindSlider("fuel", "fuelPercent", false);
 
-        overlay.fillStyle =
-            "rgba(5,9,14,.98)";
+              el("driveMode").onchange = function () {
 
-        overlay.fillRect(
-            0, 650, WIDTH, 70
-        );
+                     runtime.setTelemetry(
+                         "driveMode", this.value
+                     );
+              };
 
-        overlay.fillStyle = "#25303b";
+              el("gear").onchange = function () {
 
-        overlay.fillRect(
-            0, 650, WIDTH, 1
-        );
+                     runtime.setTelemetry(
+                         "gear", this.value
+                     );
+              };
 
-        drawText(
-            overlay, "FUEL RANGE",
-            180, 669, 13, "#8596a8", 500
-        );
+              el("previous").onclick = function () {
+                  runtime.previousTrack();
+              };
 
-        drawText(
-            overlay, "ELECTRIC RANGE",
-            1300, 669, 13, "#8596a8", 500
-        );
+              el("next").onclick = function () {
+                  runtime.nextTrack();
+              };
 
-        drawText(
-            overlay, "BATTERY",
-            1630, 669, 13, "#8596a8", 500
-        );
-    }
+              el("playPause").onclick = function () {
+                  runtime.togglePlayback();
+              };
 
-    /*
-     * Draw text from the actual graphics
-     * session's dynamic text layer.
-     */
+              el("seek").oninput = function () {
+                  runtime.seek(Number(this.value));
+              };
 
-    function drawCommands(layer, frame) {
+              el("showMusic").onclick = function () {
+                  runtime.setBCMode(1);
+              };
 
-        if (!layer || !layer.visible) {
-            return;
-        }
+              el("start").onclick = function () {
+                  runtime.start();
+              };
 
-        var commands = layer.content.commands;
+              el("stop").onclick = function () {
+                  runtime.stop();
+              };
 
-        if (!Array.isArray(commands)) {
-            return;
-        }
+              el("reset").onclick = function () {
 
-        var sizes = {
-            speed: 112,
-            power: 65,
-            unit: 24,
-            bottomValue: 25,
-            drivingMode: 25,
-            mediaTitle: 28,
-            mediaArtist: 21,
-            mediaAlbum: 18,
-            mediaTime: 16,
-            gaugeLabel: 20,
-            warning: 38
-        };
+                     runtime.reset();
 
-        commands.forEach(function (command) {
+                     updateUI(
 
-            if (
-                command.vehicleOutput !== false ||
-                !isFinite(command.x) ||
-                !isFinite(command.y)
-            ) {
-                return;
-            }
 
-            var style = command.style;
 
-            var size =
-                Number(command.fontSize) ||
-                Number(command.size) ||
-                sizes[style] ||
-                24;
 
-            var color =
-                typeof command.color === "string"
-                    ? command.color
-                    : "#edf4fc";
 
-            var y = command.y;
+                            runtime.getLatestFrame(),
+                            runtime.getStatus()
+                     );
+              };
 
-            /*
-             * Move music metadata upward when
-             * album artwork is disabled.
-             */
+              document.querySelectorAll(
+                  "[data-fault]"
+              ).forEach(function (input) {
 
-            if (
-                frame.musicMetadataVisible === true &&
-                frame.artworkVisible === false &&
-                command.id.indexOf("media_") === 0
-            ) {
+                     input.onchange = function () {
 
-                if (command.id === "media_title") {
-                    y = 270;
-                }
+                            runtime.setFault(
+                                this.getAttribute("data-fault"),
+                                this.checked
+                            );
+                     };
+              });
 
-                if (command.id === "media_artist") {
-                    y = 310;
-                }
+              el("clearFaults").onclick = function () {
 
-                if (command.id === "media_album") {
-                    y = 345;
-                }
-            }
+                     runtime.clearFaults();
 
-            overlay.save();
+                     document.querySelectorAll(
+                         "[data-fault]"
+                     ).forEach(function (input) {
 
-            overlay.font =
-                "500 " + size +
-                "px -apple-system, Arial, sans-serif";
-
-            overlay.textAlign = "center";
-            overlay.textBaseline = "middle";
-            overlay.fillStyle = color;
-
-            var maxWidth =
-                command.id.indexOf("media_") === 0
-                    ? 340
-                    : 420;
-
-            overlay.fillText(
-                String(command.text),
-                command.x,
-                y,
-                maxWidth
-            );
-
-            overlay.restore();
-        });
-    }
-
-    function drawGuidance(layer) {
-
-        if (!layer || !layer.visible) {
-            return;
+                            input.checked = false;
+                     });
+              };
         }
 
-        var content = layer.content || {};
+        function setControlsEnabled(enabled) {
 
-        if (!content.instruction) {
-            return;
+              document.querySelectorAll(
+                  "#controls button, " +
+                  "#controls select, " +
+                  "#controls input"
+              ).forEach(function (control) {
+
+                     control.disabled = !enabled;
+              });
         }
-
-        roundedRect(
-            overlay, 710, 80, 500, 90, 12
-        );
-
-        overlay.fillStyle =
-            "rgba(8,15,23,.95)";
-
-        overlay.fill();
-
-        drawText(
-            overlay,
-            content.instruction,
-            960, 110, 25, "#ffffff", 500
-        );
-
-        drawText(
-            overlay,
-            content.distance || "",
-            960, 145, 19, "#a8bfd2"
-        );
-    }
-
-    function showFallback(frame, status) {
-
-        clearDisplay();
-
-        el("fallback").style.display = "flex";
-
-        var state = frame
-            ? frame.state
-            : "stopped";
-
-        el("fallbackTitle").textContent =
-            state === "recovering"
-                ? "Recovering graphics session"
-                : "Custom display inactive";
-
-        el("fallbackReason").textContent =
-            status.lastError ||
-            (frame && frame.reason) ||
-            "Simulation fallback";
-
-        if (state === "recovering") {
-
-            if (recoveryStarted === null) {
-
-                recoveryStarted =
-                    performance.now();
-            }
-
-            var elapsed =
-                performance.now() -
-                recoveryStarted;
-
-            el("recoveryBar").style.width =
-                Math.min(
-                    100, elapsed / 30
-                ) + "%";
-
-        } else {
-
-            recoveryStarted = null;
-
-            el("recoveryBar").style.width =
-                "0%";
-        }
-    }
-
-    function render(frame, status) {
-
-        if (
-            !frame ||
-            frame.customDisplayVisible !== true
-        ) {
-
-            showFallback(frame, status);
-
-        } else {
-
-            if (
-                frame.simulationOnly !== true ||
-                frame.nativeOutputEnabled !== false ||
-                frame.vehicleOutputAllowed !== false
-            ) {
-
-                throw new Error(
-                    "Unsafe graphics frame rejected"
-                );
-            }
-
-            recoveryStarted = null;
-
-            el("fallback").style.display =
-                "none";
-
-            var navigation = findLayer(
-                frame, "navigation_map"
-            );
-
-            var gauges = findLayer(
-                frame, "gauge_overlay"
-            );
-
-            var panel = findLayer(
-                frame, "bc_panel"
-            );
-
-            var artwork = findLayer(
-                frame, "album_artwork"
-            );
-
-            var bottom = findLayer(
-                frame, "bottom_bar"
-            );
-
-            var text = findLayer(
-                frame, "dynamic_text"
-            );
-
-            var guidance = findLayer(
-                frame, "navigation_guidance"
-            );
-
-            drawMap(
-                navigation,
-                status.preferences.nightMode
-            );
-
-            drawGauges(gauges);
-
-            overlay.clearRect(
-                0, 0, WIDTH, HEIGHT
-            );
-
-            drawPanel(
-                panel,
-                artwork,
-                runtime.getTrack()
-            );
-
-            drawBottomBar(bottom);
-
-            drawCommands(text, frame);
-
-            drawGuidance(guidance);
-        }
-
-        var now = performance.now();
-
-        if (now - lastUIUpdate >= 150) {
-
-            lastUIUpdate = now;
-
-            updateUI(frame, status);
-        }
-    }
-
-    function formatTime(seconds) {
-
-        seconds = Math.max(
-            0, Math.floor(seconds)
-        );
-
-        var minutes =
-            Math.floor(seconds / 60);
-
-        var remainder = seconds % 60;
-
-        return minutes + ":" +
-            (remainder < 10 ? "0" : "") +
-            remainder;
-    }
-
-    function updateUI(frame, status) {
-
-        var active = frame &&
-            frame.customDisplayVisible === true;
-
-        el("stateBadge").textContent =
-            active
-                ? "SIMULATION ACTIVE"
-                : String(
-                    frame ? frame.state : "stopped"
-                ).toUpperCase();
-
-        el("stateBadge").style.color =
-            active ? "#69e0a6" : "#ffca72";
-
-        el("fps").textContent =
-            status.performance.fps.toFixed(1);
-
-        el("frameTime").textContent =
-            status.performance.averageFrameMs
-                .toFixed(2) + " ms";
-
-        el("activeFrames").textContent =
-            status.performance.activeFrames;
-
-        el("visibleLayers").textContent =
-            (frame ? frame.visibleLayerCount : 0) +
-            " / 7";
-
-        var p = status.preferences;
-        var t = status.telemetry;
-
-        el("theme").value = p.theme;
-        el("bcMode").value = p.bcMode;
-        el("accent").value = p.accent;
-
-        el("night").checked = p.nightMode;
-        el("navigation").checked =
-            p.navigationEnabled;
-
-        el("artwork").checked =
-            p.artworkEnabled;
-
-        el("automatic").checked =
-            p.automaticSimulation;
-
-        el("speed").value =
-            Math.round(t.speedMph);
-
-        el("power").value =
-            Math.round(t.powerPercent);
-
-        el("battery").value =
-            Math.round(t.batteryPercent);
-
-        el("fuel").value =
-            Math.round(t.fuelPercent);
-
-        el("speedValue").textContent =
-            Math.round(t.speedMph) + " mph";
-
-        el("powerValue").textContent =
-            Math.round(t.powerPercent) + "%";
-
-        el("batteryValue").textContent =
-            Math.round(t.batteryPercent) + "%";
-
-        el("fuelValue").textContent =
-            Math.round(t.fuelPercent) + "%";
-
-        el("driveMode").value = t.driveMode;
-        el("gear").value = t.gear;
-
-        var track = runtime.getTrack();
-
-        el("trackTitle").textContent =
-            track.title;
-
-        el("trackArtist").textContent =
-            track.artist + " \u00b7 " + track.album;
-
-        el("playPause").textContent =
-            status.playback.playing
-                ? "Pause"
-                : "Play";
-
-        el("seek").max =
-            track.durationMs / 1000;
-
-        el("seek").value =
-            status.playback.positionMs / 1000;
-
-        el("playbackTime").textContent =
-            formatTime(
-                status.playback.positionMs / 1000
-            ) +
-            " / " +
-            formatTime(track.durationMs / 1000);
-
-        document.querySelectorAll(
-            "[data-fault]"
-        ).forEach(function (input) {
-
-            input.checked =
-                status.faults[
-                    input.getAttribute("data-fault")
-                ] === true;
-        });
-
-        var lines = [
-
-            "Project version: " + status.version,
-
-            "Loaded modules: " +
-                status.loadedModules,
-
-            "Session state: " +
-                status.session.state,
-
-            "Session sequence: " +
-                status.session.sequence,
-
-            "Total frames: " +
-                status.performance.totalFrames,
-
-            "Fallback frames: " +
-                status.performance.fallbackFrames,
-
-            "Pipeline errors: " +
-                status.performance.renderErrors,
-
-            "Navigation visible: " +
-                Boolean(frame && frame.navigationVisible),
-
-            "Music metadata visible: " +
-                Boolean(frame && frame.musicMetadataVisible),
-
-            "Album artwork visible: " +
-                Boolean(frame && frame.artworkVisible),
-
-            "Live telemetry verified: NO",
-
-            "Native graphics output: DISABLED",
-
-            "Vehicle rendering: DISABLED",
-
-            "Factory fallback verified: NO",
-
-            "Last error: " +
-                (status.lastError || "None")
-        ];
-
-        el("diagnostics").textContent =
-            lines.join("\n");
-    }
-
-    function bindControls() {
-
-        el("theme").onchange = function () {
-            runtime.setTheme(Number(this.value));
-        };
-
-        el("bcMode").onchange = function () {
-            runtime.setBCMode(Number(this.value));
-        };
-
-        el("bcButton").onclick = function () {
-            runtime.pressBC();
-        };
-
-        el("accent").onchange = function () {
-            runtime.setAccent(this.value);
-        };
-
-        el("night").onchange = function () {
-            runtime.setNightMode(this.checked);
-        };
-
-        el("navigation").onchange = function () {
-            runtime.setNavigationEnabled(this.checked);
-        };
-
-        el("artwork").onchange = function () {
-            runtime.setArtworkEnabled(this.checked);
-        };
-
-        el("automatic").onchange = function () {
-            runtime.setAutomaticSimulation(this.checked);
-        };
-
-        function bindSlider(id, name, manual) {
-
-            el(id).oninput = function () {
-
-                if (manual) {
-
-                    runtime.setAutomaticSimulation(
-                        false
-                    );
-
-                    el("automatic").checked = false;
-                }
-
-                runtime.setTelemetry(
-                    name,
-                    Number(this.value)
-                );
-            };
-        }
-
-        bindSlider("speed", "speedMph", true);
-        bindSlider("power", "powerPercent", true);
-        bindSlider("battery", "batteryPercent", false);
-        bindSlider("fuel", "fuelPercent", false);
-
-        el("driveMode").onchange = function () {
-
-            runtime.setTelemetry(
-                "driveMode", this.value
-            );
-        };
-
-        el("gear").onchange = function () {
-
-            runtime.setTelemetry(
-                "gear", this.value
-            );
-        };
-
-        el("previous").onclick = function () {
-            runtime.previousTrack();
-        };
-
-        el("next").onclick = function () {
-            runtime.nextTrack();
-        };
-
-        el("playPause").onclick = function () {
-            runtime.togglePlayback();
-        };
-
-        el("seek").oninput = function () {
-            runtime.seek(Number(this.value));
-        };
-
-        el("showMusic").onclick = function () {
-            runtime.setBCMode(1);
-        };
-
-        el("start").onclick = function () {
-            runtime.start();
-        };
-
-        el("stop").onclick = function () {
-            runtime.stop();
-        };
-
-        el("reset").onclick = function () {
-
-            runtime.reset();
-
-            updateUI(
-                runtime.getLatestFrame(),
-                runtime.getStatus()
-            );
-        };
-
-        document.querySelectorAll(
-            "[data-fault]"
-        ).forEach(function (input) {
-
-            input.onchange = function () {
-
-                runtime.setFault(
-                    this.getAttribute("data-fault"),
-                    this.checked
-                );
-            };
-        });
-
-        el("clearFaults").onclick = function () {
-
-            runtime.clearFaults();
-
-            document.querySelectorAll(
-                "[data-fault]"
-            ).forEach(function (input) {
-
-                input.checked = false;
-            });
-        };
-    }
-
-    function setControlsEnabled(enabled) {
-
-        document.querySelectorAll(
-            "#controls button, " +
-            "#controls select, " +
-            "#controls input"
-        ).forEach(function (control) {
-
-            control.disabled = !enabled;
-        });
-    }
-
-    setControlsEnabled(false);
-
-    gaugeCanvas.addEventListener(
-        "webglcontextlost",
-        function (event) {
-
-            event.preventDefault();
-
-            if (runtime) {
-                runtime.stop();
-            }
-
-            setControlsEnabled(false);
-
-            showError(
-                new Error(
-                    "WebGL context lost. Reload the preview."
-                )
-            );
-        }
-    );
-
-    if (!window.ID7FullMapRuntime) {
-
-        showError(
-            new Error(
-                "runtime_browser.js could not be loaded"
-            )
-        );
-
-        return;
-    }
-
-    window.ID7FullMapRuntime.create({
-        baseURL: "./"
-    }).then(function (instance) {
-
-        runtime = instance;
-
-        initializeWebGL(
-            runtime.getShaderSource()
-        );
-
-        bindControls();
-
-        runtime.subscribe(
-            function (frame, status) {
-
-                try {
-
-                    render(frame, status);
-
-                } catch (error) {
-
-                    setControlsEnabled(false);
-
-                    showError(error);
-
-                    if (runtime.getStatus().running) {
-                        runtime.stop();
-                        showError(error);
-                    }
-                }
-            }
-        );
-
-        setControlsEnabled(true);
-
-        if (!runtime.start()) {
-
-            throw new Error(
-                "Unable to start graphics session"
-            );
-        }
-
-    }).catch(function (error) {
 
         setControlsEnabled(false);
 
-        showError(error);
-    });
+        gaugeCanvas.addEventListener(
+            "webglcontextlost",
+            function (event) {
 
-}());
-</script>
+                     event.preventDefault();
 
-</body>
-</html>
+                     if (runtime) {
+                         runtime.stop();
+                     }
+
+                     setControlsEnabled(false);
+
+                     showError(
+
+
+
+
+
+                            new Error(
+                                "WebGL context lost. Reload the preview."
+                            )
+                     );
+              }
+        );
+
+        if (!window.ID7FullMapRuntime) {
+
+              showError(
+                  new Error(
+                      "runtime_browser.js could not be loaded"
+                  )
+              );
+
+              return;
+        }
+
+        window.ID7FullMapRuntime.create({
+            baseURL: "./"
+        }).then(function (instance) {
+
+              runtime = instance;
+
+              initializeWebGL(
+                  runtime.getShaderSource()
+              );
+
+              bindControls();
+
+              runtime.subscribe(
+                  function (frame, status) {
+
+                            try {
+
+                                  render(frame, status);
+
+                            } catch (error) {
+
+                                  setControlsEnabled(false);
+
+                                  showError(error);
+
+                                  if (runtime.getStatus().running) {
+                                      runtime.stop();
+                                      showError(error);
+                                  }
+                            }
+                     }
+              );
+
+              setControlsEnabled(true);
+
+              if (!runtime.start()) {
+
+                     throw new Error(
+                         "Unable to start graphics session"
+                     );
+
+
+
+
+
+              }
+
+        }).catch(function (error) {
+
+              setControlsEnabled(false);
+
+              showError(error);
+        });
+
+    }());
+    </script>
+
+    </body>
+    </html>
+
+
+
+
