@@ -68,6 +68,10 @@ jobs:
             graphics_layers.js
             graphics_session.js
             premium_display.js
+            navigation_adapter.js
+            navigation_layout.js
+            navigation_guard.js
+            navigation_bridge.js
           )
 
           for FILE in "${FILES[@]}"; do
@@ -109,6 +113,10 @@ jobs:
             graphics_layers.js
             graphics_session.js
             premium_display.js
+            navigation_adapter.js
+            navigation_layout.js
+            navigation_guard.js
+            navigation_bridge.js
           )
 
           for FILE in "${REQUIRED_FILES[@]}"; do
