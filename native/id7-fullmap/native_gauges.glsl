@@ -1,6 +1,6 @@
 /*
- * ID7-FullMap v0.8.1
- * Premium Native Gauge Shader
+ * ID7-FullMap v0.8.2
+ * Gauge Compositing and Precision Fix
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline development only.
@@ -24,7 +24,7 @@ const vec3 BACKGROUND = vec3(
 );
 
 const vec3 INACTIVE = vec3(
-    0.24, 0.31, 0.39
+    0.32, 0.39, 0.46
 );
 
 const float PI = 3.14159265359;
@@ -47,13 +47,15 @@ float segmentDistance(
     return length(pa - ba * h);
 }
 
-float strokeMask(
+float lineMask(
     float d,
     float width
 ) {
+    float halfWidth = width * 0.5;
+
     return 1.0 - smoothstep(
-        max(0.0, width * 0.5 - 1.0),
-        width * 0.5 + 1.0,
+        max(0.0, halfWidth - 0.75),
+        halfWidth + 0.75,
         d
     );
 }
@@ -64,7 +66,8 @@ float roundedRect(
     vec2 size,
     float radius
 ) {
-    vec2 q = abs(p - center)
+    vec2 q =
+        abs(p - center)
         - size * 0.5
         + vec2(radius);
 
@@ -73,6 +76,11 @@ float roundedRect(
         - radius;
 }
 
+/*
+ * Internal colors use premultiplied alpha.
+ * Convert once at the final preview output.
+ */
+
 vec4 paint(
     vec4 base,
     vec3 color,
@@ -80,71 +88,61 @@ vec4 paint(
 ) {
     alpha = clamp(alpha, 0.0, 1.0);
 
-    float outAlpha =
-        alpha + base.a * (1.0 - alpha);
+    return vec4(
+        color * alpha
+        + base.rgb * (1.0 - alpha),
 
-    vec3 outColor = (
-        color * alpha +
-        base.rgb * base.a * (1.0 - alpha)
-    ) / max(outAlpha, 0.0001);
-
-    return vec4(outColor, outAlpha);
+        alpha
+        + base.a * (1.0 - alpha)
+    );
 }
 
-vec4 premiumStroke(
+vec4 composite(
+    vec4 base,
+    vec4 top
+) {
+    return top +
+        base * (1.0 - top.a);
+}
+
+vec4 gaugeStroke(
     vec4 result,
     float d,
     float visibleMask,
-    float activeMask,
+    float fillMask,
     vec3 accent
 ) {
-    float glow =
-        exp(-d * 0.20)
-        * 0.18
-        * activeMask
+    /*
+     * Hard distance limit prevents
+     * illumination outside the stroke.
+     */
+
+    if (d > 4.0) {
+        return result;
+    }
+
+    float inactiveLine =
+        lineMask(d, 3.0)
         * visibleMask;
 
-    result = paint(
-        result,
-        accent,
-        glow
-    );
+    float illuminatedLine =
+        lineMask(d, 4.0)
+        * visibleMask
+        * fillMask;
 
     result = paint(
         result,
         INACTIVE,
-        strokeMask(d, 5.0)
-        * visibleMask
+        inactiveLine * 0.85
     );
 
     result = paint(
         result,
         accent,
-        strokeMask(d, 5.0)
-        * activeMask
-        * visibleMask
-    );
-
-    result = paint(
-        result,
-        mix(accent, vec3(1.0), 0.45),
-        strokeMask(d, 1.5)
-        * activeMask
-        * visibleMask
+        illuminatedLine
     );
 
     return result;
-}
-
-vec2 mirrorGauge(
-    vec2 p,
-    bool rightSide
-) {
-    if (rightSide) {
-        p.x = 1920.0 - p.x;
-    }
-
-    return p;
 }
 
 vec4 drawCurved(
@@ -154,14 +152,15 @@ vec4 drawCurved(
 ) {
     vec4 result = vec4(0.0);
 
-    float y = clamp(
-        p.y,
-        70.0,
-        580.0
-    );
+    if (
+        p.y < 70.0 ||
+        p.y > 580.0
+    ) {
+        return result;
+    }
 
     float t =
-        (y - 325.0) / 255.0;
+        (p.y - 325.0) / 255.0;
 
     float curveX =
         55.0 + 185.0 * t * t;
@@ -173,28 +172,21 @@ vec4 drawCurved(
         abs(p.x - curveX) /
         sqrt(1.0 + slope * slope);
 
-    float visibleMask =
-        smoothstep(70.0, 73.0, p.y)
-        *
-        (1.0 - smoothstep(
-            577.0, 580.0, p.y
-        ));
-
     float fillPosition =
         580.0 - 510.0 * value;
 
-    float activeMask =
+    float fillMask =
         smoothstep(
-            fillPosition - 2.0,
-            fillPosition + 2.0,
+            fillPosition - 1.0,
+            fillPosition + 1.0,
             p.y
         ) * step(0.001, value);
 
-    return premiumStroke(
+    return gaugeStroke(
         result,
         d,
-        visibleMask,
-        activeMask,
+        1.0,
+        fillMask,
         accent
     );
 }
@@ -213,19 +205,22 @@ vec4 drawMinimal(
         24.0
     );
 
+    float panelMask =
+        1.0 - smoothstep(
+            -1.0, 1.0, panel
+        );
+
     result = paint(
         result,
         BACKGROUND,
-        (1.0 - smoothstep(
-            -1.0, 1.0, panel
-        )) * 0.94
+        panelMask * 0.96
     );
 
     result = paint(
         result,
         INACTIVE,
-        strokeMask(abs(panel), 2.0)
-        * 0.45
+        lineMask(abs(panel), 2.0)
+        * 0.5
     );
 
     float rail = segmentDistance(
@@ -237,12 +232,12 @@ vec4 drawMinimal(
     result = paint(
         result,
         INACTIVE,
-        strokeMask(rail, 4.0)
+        lineMask(rail, 3.0)
     );
 
     if (value > 0.0) {
 
-        float activeDistance =
+        float fillDistance =
             segmentDistance(
                 p,
                 vec2(85.0, 407.0),
@@ -255,10 +250,7 @@ vec4 drawMinimal(
         result = paint(
             result,
             accent,
-            strokeMask(
-                activeDistance,
-                4.0
-            )
+            lineMask(fillDistance, 4.0)
         );
     }
 
@@ -302,18 +294,18 @@ vec4 drawAngular(
     float fillPosition =
         580.0 - 510.0 * value;
 
-    float activeMask =
+    float fillMask =
         smoothstep(
-            fillPosition - 2.0,
-            fillPosition + 2.0,
+            fillPosition - 1.0,
+            fillPosition + 1.0,
             p.y
         ) * step(0.001, value);
 
-    return premiumStroke(
+    return gaugeStroke(
         result,
         d,
         1.0,
-        activeMask,
+        fillMask,
         accent
     );
 }
@@ -325,14 +317,18 @@ vec4 drawCircular(
 ) {
     vec4 result = vec4(0.0);
 
-    vec2 center = vec2(235.0, 320.0);
+    vec2 center =
+        vec2(235.0, 320.0);
+
     vec2 delta = p - center;
 
     float radius = length(delta);
 
     float face =
         1.0 - smoothstep(
-            210.0, 212.0, radius
+            210.0,
+            212.0,
+            radius
         );
 
     result = paint(
@@ -341,10 +337,15 @@ vec4 drawCircular(
         face * 0.97
     );
 
-    float angle = atan(
-        delta.y,
-        delta.x
-    ) * 180.0 / PI;
+    float angle = 0.0;
+
+    if (radius > 0.001) {
+
+        angle = atan(
+            delta.y,
+            delta.x
+        ) * 180.0 / PI;
+    }
 
     float relativeAngle = mod(
         angle - 135.0 + 360.0,
@@ -354,17 +355,17 @@ vec4 drawCircular(
     float arcVisible =
         step(relativeAngle, 270.0);
 
-    float activeMask =
+    float fillMask =
         step(
             relativeAngle,
             270.0 * value
         ) * step(0.001, value);
 
-    result = premiumStroke(
+    result = gaugeStroke(
         result,
         abs(radius - 195.0),
         arcVisible,
-        activeMask,
+        fillMask,
         accent
     );
 
@@ -386,7 +387,7 @@ vec4 drawCircular(
     result = paint(
         result,
         accent,
-        strokeMask(needle, 3.5)
+        lineMask(needle, 3.5)
     );
 
     return result;
@@ -408,12 +409,12 @@ vec4 drawVertical(
     result = paint(
         result,
         INACTIVE,
-        strokeMask(rail, 4.0)
+        lineMask(rail, 3.0)
     );
 
     if (value > 0.0) {
 
-        float activeDistance =
+        float fillDistance =
             segmentDistance(
                 p,
                 vec2(55.0, 540.0),
@@ -426,23 +427,7 @@ vec4 drawVertical(
         result = paint(
             result,
             accent,
-            strokeMask(
-                activeDistance,
-                5.0
-            )
-        );
-
-        result = paint(
-            result,
-            mix(
-                accent,
-                vec3(1.0),
-                0.4
-            ),
-            strokeMask(
-                activeDistance,
-                1.5
-            )
+            lineMask(fillDistance, 4.0)
         );
     }
 
@@ -455,6 +440,20 @@ vec4 drawTheme(
     vec3 accent
 ) {
     value = clamp(value, 0.0, 1.0);
+
+    /*
+     * Restrict each gauge to its
+     * designated side of the display.
+     */
+
+    if (
+        p.x < 0.0 ||
+        p.x > 500.0 ||
+        p.y < 0.0 ||
+        p.y > 650.0
+    ) {
+        return vec4(0.0);
+    }
 
     if (u_theme < 0.5) {
         return drawCurved(
@@ -507,20 +506,40 @@ vec4 previewGauges(vec2 p) {
 
     if (u_bcMode < 0.5) {
 
+        vec2 rightPosition = vec2(
+            1920.0 - p.x,
+            p.y
+        );
+
         vec4 right = drawTheme(
-            mirrorGauge(p, true),
+            rightPosition,
             powerValue,
             u_accent
         );
 
-        result = paint(
+        result = composite(
             result,
-            right.rgb,
-            right.a
+            right
         );
     }
 
-    return result;
+    /*
+     * Convert to straight alpha for
+     * the existing WebGL preview.
+     */
+
+    if (result.a <= 0.0001) {
+        return vec4(0.0);
+    }
+
+    return vec4(
+        clamp(
+            result.rgb / result.a,
+            0.0,
+            1.0
+        ),
+        result.a
+    );
 }
 
 vec4 protectedGauges(vec2 p) {
