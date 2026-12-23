@@ -255,6 +255,18 @@ jobs:
       - name: Load upstream client without connecting
         run: node -e "const c = require('./cluster_render_client'); require('assert').strictEqual(typeof c.ClusterRender, 'function')"
 
+      - name: Native client bridge syntax
+        run: node --check native_client_bridge.js
+
+      - name: Native client bridge test syntax
+        run: node --check test_native_client_bridge.js
+
+      - name: Load native client bridge
+        run: node -e "require('./native_client_bridge')"
+
+      - name: Native client bridge regression tests
+        run: node test_native_client_bridge.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -318,6 +330,8 @@ jobs:
           echo "ID7-FullMap v0.16.1"
           echo "Node.js ${{ matrix.node-version }}"
           echo "All preceding offline checks passed"
+          echo "Native client bridge regression tests: PASSED"
+          echo "Upstream socket communication verified: NO"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
           echo "Native watchdog hardware verified: NO"
