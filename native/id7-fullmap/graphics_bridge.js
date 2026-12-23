@@ -3,7 +3,7 @@
 /*
  * ID7-FullMap v0.12.0
  * Native Graphics Bridge
- * Extended Telemetry Integration
+ * Extended Telemetry and Independent Media
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline graphics preparation only.
@@ -49,6 +49,17 @@ function clone(value) {
     return JSON.parse(JSON.stringify(value));
 }
 
+function createStatistics() {
+    return {
+        frames: 0,
+        previewFrames: 0,
+        fallbackFrames: 0,
+        musicMetadataFrames: 0,
+        artworkFrames: 0,
+        metadataOnlyFrames: 0
+    };
+}
+
 function getConfiguration() {
     return {
         version: VERSION,
@@ -57,8 +68,15 @@ function getConfiguration() {
         displayHeight: 720,
         themeCount: 5,
         bcModeCount: 6,
+
         extendedTelemetryEnabled: true,
+        independentMediaVisibility: true,
+        independentArtworkVisibility: true,
+
+        imageDecodingEnabled: false,
+        textureUploadEnabled: false,
         liveTelemetryVerified: false,
+
         simulationOnly: true,
         nativeOutputEnabled: false,
         vehicleOutputAllowed: false,
@@ -96,6 +114,7 @@ function parseTime(value) {
     var seconds = 0;
 
     for (var i = 0; i < parts.length; i++) {
+
         if (!/^\d+$/.test(parts[i])) {
             return null;
         }
@@ -112,7 +131,16 @@ function parseTime(value) {
     return validNumber(seconds, 0, 86400);
 }
 
+/*
+ * Only simulated placeholder artwork
+ * is supported by the graphics bridge.
+ *
+ * Actual image decoding and texture
+ * uploads remain disabled.
+ */
+
 function resolveArtwork(artwork) {
+
     if (!isObject(artwork)) {
         return null;
     }
@@ -121,27 +149,22 @@ function resolveArtwork(artwork) {
         return "simulation-artwork-placeholder";
     }
 
-    /*
-     * Actual image decoding and texture upload
-     * are not implemented by this bridge.
-     */
-
     return null;
 }
 
 function getDisplayValue(field, min, max) {
+
     if (!isObject(field) ||
         field.valid === false) {
         return null;
     }
 
-    return validNumber(field.value, min, max);
+    return validNumber(
+        field.value,
+        min,
+        max
+    );
 }
-
-/*
- * Extended telemetry fields must explicitly
- * report valid data and the expected units.
- */
 
 function getExtendedValue(
     group,
@@ -150,6 +173,7 @@ function getExtendedValue(
     min,
     max
 ) {
+
     if (!isObject(group)) {
         return null;
     }
@@ -163,18 +187,22 @@ function getExtendedValue(
         return null;
     }
 
-    return validNumber(field.value, min, max);
+    return validNumber(
+        field.value,
+        min,
+        max
+    );
 }
 
 /*
- * Convert the extended vehicle profile
- * into native renderer telemetry.
+ * Preserve extended telemetry.
  *
- * Missing, invalid or stale optional signals
- * remain null rather than becoming zero.
+ * Missing, invalid or stale optional
+ * signals remain null.
  */
 
 function convertExtendedTelemetry(display) {
+
     display = display || {};
 
     var extended = display.extendedTelemetry;
@@ -302,54 +330,58 @@ function convertExtendedTelemetry(display) {
 }
 
 function convertTelemetry(display) {
+
     display = display || {};
 
     var speed = getDisplayValue(
-        display.speed, 0, 400
+        display.speed,
+        0,
+        400
     );
 
     var electricRange = getDisplayValue(
-        display.electricRange, 0, 2000
+        display.electricRange,
+        0,
+        2000
     );
 
     var fuelRange = getDisplayValue(
-        display.fuelRange, 0, 3000
+        display.fuelRange,
+        0,
+        3000
     );
 
     var temperature = getDisplayValue(
-        display.temperature, -112, 176
+        display.temperature,
+        -112,
+        176
     );
 
-    var extended = convertExtendedTelemetry(
-        display
-    );
-
-    /*
-     * The existing display model uses US units
-     * for its primary gauges.
-     *
-     * The native renderer expects metric inputs
-     * for speed, distance and temperature.
-     *
-     * Extended telemetry already preserves
-     * its original metric values.
-     */
+    var extended =
+        convertExtendedTelemetry(display);
 
     return {
+
         speedKmh: speed === null
             ? null
             : speed / 0.621371,
 
         powerPercent: getDisplayValue(
-            display.power, 0, 100
+            display.power,
+            0,
+            100
         ),
 
         batteryPercent: getDisplayValue(
-            display.battery, 0, 100
+            display.battery,
+            0,
+            100
         ),
 
         fuelPercent: getDisplayValue(
-            display.fuel, 0, 100
+            display.fuel,
+            0,
+            100
         ),
 
         electricRangeKm: electricRange === null
@@ -373,10 +405,6 @@ function convertTelemetry(display) {
                 ? display.driveMode
                 : null,
 
-        /*
-         * Existing native renderer fields.
-         */
-
         gLong: extended.gLong,
 
         gLat: extended.gLat,
@@ -391,11 +419,6 @@ function convertTelemetry(display) {
 
         electricPowerKw:
             extended.electricPowerKw,
-
-        /*
-         * Additional fields prepared for
-         * subsequent native renderer support.
-         */
 
         gMagnitude:
             extended.gMagnitude,
@@ -417,31 +440,59 @@ function convertTelemetry(display) {
     };
 }
 
-function convertMedia(display) {
+function emptyMedia() {
+
+    return {
+        title: "",
+        artist: "",
+        album: "",
+        elapsed: null,
+        duration: null,
+        playing: false,
+        artwork: null
+    };
+}
+
+/*
+ * Convert music metadata independently
+ * from artwork visibility.
+ *
+ * Preserve the existing public function
+ * interface. The second argument is optional.
+ */
+
+function convertMedia(display, artworkEnabled) {
+
     if (!isObject(display) ||
-        display.visible !== true) {
-        return {
-            title: "",
-            artist: "",
-            album: "",
-            elapsed: null,
-            duration: null,
-            playing: false,
-            artwork: null
-        };
+        display.visible !== true ||
+        display.musicMetadataVisible === false) {
+
+        return emptyMedia();
     }
 
-    var elapsed = parseTime(display.elapsed);
+    var elapsed = parseTime(
+        display.elapsed
+    );
 
-    var duration = parseTime(display.duration);
+    var duration = parseTime(
+        display.duration
+    );
 
     if (elapsed !== null &&
         duration !== null &&
         elapsed > duration) {
+
         elapsed = null;
     }
 
+    var artworkAllowed =
+
+        artworkEnabled !== false &&
+
+        display.artworkVisible !== false;
+
     return {
+
         title: display.title,
 
         artist: display.artist,
@@ -454,18 +505,104 @@ function convertMedia(display) {
 
         playing: display.playing === true,
 
-        artwork: resolveArtwork(
-            display.artwork
-        )
+        artwork: artworkAllowed
+            ? resolveArtwork(display.artwork)
+            : null
     };
 }
 
+/*
+ * Resolve independent graphics visibility.
+ *
+ * Artwork availability is different from
+ * artwork rendering capability.
+ *
+ * Only supported placeholder references
+ * can become visible graphics artwork.
+ */
+
+function resolveMediaVisibility(frame) {
+
+    var result = {
+        mediaVisible: false,
+        musicMetadataVisible: false,
+        artworkVisible: false,
+        artwork: null
+    };
+
+    if (!isObject(frame) ||
+        frame.simulationOnly !== true ||
+        frame.nativeOutputEnabled !== false ||
+        frame.vehicleOutputAllowed !== false ||
+        frame.customDisplayVisible !== true ||
+        frame.gaugesVisible !== true ||
+        !isObject(frame.display) ||
+        !isObject(frame.display.bcMode) ||
+        frame.display.bcMode.id !== 1 ||
+        frame.mediaVisible !== true ||
+        frame.musicMetadataVisible !== true ||
+        !isObject(frame.media) ||
+        frame.media.visible !== true ||
+        frame.media.musicMetadataVisible !== true ||
+        frame.media.simulationOnly !== true ||
+        frame.media.vehicleOutputAllowed !== false) {
+
+        return result;
+    }
+
+    result.mediaVisible = true;
+
+    result.musicMetadataVisible = true;
+
+    if (frame.artworkVisible !== true ||
+        frame.media.artworkVisible !== true ||
+        !isObject(frame.media.artwork)) {
+
+        return result;
+    }
+
+    var reference = resolveArtwork(
+        frame.media.artwork
+    );
+
+    if (reference === null) {
+
+        /*
+         * Unsupported image formats do not
+         * suppress otherwise valid metadata.
+         */
+
+        return result;
+    }
+
+    result.artworkVisible = true;
+
+    result.artwork = {
+
+        type: frame.media.artwork.type,
+
+        reference: reference,
+
+        decoded: false,
+
+        textureUploaded: false,
+
+        simulationOnly: true,
+
+        vehicleOutputAllowed: false
+    };
+
+    return result;
+}
+
 function createBridge(options) {
+
     options = options || {};
 
-    var clock = typeof options.clock === "function"
-        ? options.clock
-        : Date.now;
+    var clock =
+        typeof options.clock === "function"
+            ? options.clock
+            : Date.now;
 
     var adapter = adapters.createRenderer({
         clock: clock
@@ -473,18 +610,16 @@ function createBridge(options) {
 
     var renderer = native.createRenderer();
 
-    var statistics = {
-        frames: 0,
-        previewFrames: 0,
-        fallbackFrames: 0
-    };
+    var statistics = createStatistics();
 
     function fallback(reason) {
+
         renderer.reset();
 
         statistics.fallbackFrames++;
 
         return {
+
             version: VERSION,
 
             mode: "factory-fallback-required",
@@ -500,6 +635,10 @@ function createBridge(options) {
             navigationVisible: false,
 
             mediaVisible: false,
+
+            musicMetadataVisible: false,
+
+            artworkVisible: false,
 
             graphics: null,
 
@@ -520,11 +659,12 @@ function createBridge(options) {
     }
 
     function renderFrame() {
+
         statistics.frames++;
 
         /*
-         * Always request a fresh guarded frame.
-         * Never reuse cached adapter frames.
+         * Always obtain a fresh guarded
+         * adapter frame.
          */
 
         var frame = adapter.renderFrame();
@@ -557,45 +697,60 @@ function createBridge(options) {
         );
 
         if (theme === null) {
-            return fallback("invalid-theme");
+
+            return fallback(
+                "invalid-theme"
+            );
         }
 
         if (!renderer.setTheme(theme)) {
-            return fallback("theme-rejected");
+
+            return fallback(
+                "theme-rejected"
+            );
         }
 
         if (!renderer.setBCMode(
             display.bcMode.id
         )) {
-            return fallback("bc-mode-rejected");
+
+            return fallback(
+                "bc-mode-rejected"
+            );
         }
 
-        var telemetry = convertTelemetry(display);
+        var telemetry =
+            convertTelemetry(display);
 
         if (telemetry.speedKmh === null) {
-            return fallback("invalid-speed");
-        }
 
-        /*
-         * Never substitute zero for missing
-         * hybrid power data.
-         */
+            return fallback(
+                "invalid-speed"
+            );
+        }
 
         if (telemetry.powerPercent === null) {
-            return fallback("invalid-power");
+
+            return fallback(
+                "invalid-power"
+            );
         }
 
-        renderer.updateTelemetry(telemetry);
+        renderer.updateTelemetry(
+            telemetry
+        );
 
         /*
-         * Preserve the existing accent selection
-         * behavior of the native renderer.
+         * Preserve existing accent behavior.
          */
 
         renderer.setAccent(null);
 
         if (typeof display.accent === "string") {
-            renderer.setAccent(display.accent);
+
+            renderer.setAccent(
+                display.accent
+            );
         }
 
         renderer.setNightMode(
@@ -610,12 +765,31 @@ function createBridge(options) {
 
         renderer.setGuidance(null);
 
+        /*
+         * Music metadata and artwork
+         * are resolved independently.
+         */
+
+        var visibility =
+            resolveMediaVisibility(frame);
+
+        var mediaModel = convertMedia(
+
+            visibility.musicMetadataVisible
+                ? frame.media
+                : null,
+
+            visibility.artworkVisible
+        );
+
+        /*
+         * Always replace renderer media.
+         * Never retain previous artwork
+         * or metadata when unavailable.
+         */
+
         renderer.updateMedia(
-            convertMedia(
-                frame.mediaVisible
-                    ? frame.media
-                    : null
-            )
+            mediaModel
         );
 
         var graphics = renderer.renderFrame();
@@ -633,18 +807,89 @@ function createBridge(options) {
             );
         }
 
-        statistics.previewFrames++;
-
         /*
-         * Extended telemetry is also included
-         * in the offline bridge output for
-         * diagnostics and future runtime use.
-         *
-         * This does not submit graphics or
-         * communicate with the vehicle.
+         * Attach independent visibility
+         * information to the offline plan.
          */
 
+        graphics.mediaVisible =
+            visibility.mediaVisible;
+
+        graphics.musicMetadataVisible =
+            visibility.musicMetadataVisible;
+
+        graphics.artworkVisible =
+            visibility.artworkVisible;
+
+        if (isObject(graphics.bcPanel) &&
+            isObject(graphics.bcPanel.content) &&
+            graphics.bcPanel.content.type === "music") {
+
+            var content =
+                graphics.bcPanel.content;
+
+            content.musicMetadataVisible =
+                visibility.musicMetadataVisible;
+
+            content.artworkVisible =
+                visibility.artworkVisible;
+
+            if (!visibility.artworkVisible) {
+
+                content.artwork = null;
+            }
+
+            if (!visibility.musicMetadataVisible) {
+
+                content.metadata = null;
+            }
+        }
+
+        /*
+         * Suppress music text commands when
+         * no valid music metadata is available.
+         *
+         * Compact ePOWER remains independent.
+         */
+
+        if (!visibility.musicMetadataVisible &&
+            Array.isArray(graphics.text)) {
+
+            graphics.text = graphics.text.filter(
+                function(command) {
+
+                    if (!isObject(command)) {
+                        return false;
+                    }
+
+                    return !(
+                        typeof command.id === "string" &&
+                        command.id.indexOf("media_") === 0
+                    );
+                }
+            );
+        }
+
+        statistics.previewFrames++;
+
+        if (visibility.musicMetadataVisible) {
+
+            statistics.musicMetadataFrames++;
+        }
+
+        if (visibility.artworkVisible) {
+
+            statistics.artworkFrames++;
+        }
+
+        if (visibility.musicMetadataVisible &&
+            !visibility.artworkVisible) {
+
+            statistics.metadataOnlyFrames++;
+        }
+
         return {
+
             version: VERSION,
 
             mode: "offline-graphics-plan",
@@ -665,29 +910,20 @@ function createBridge(options) {
                 frame.navigationVisible === true,
 
             mediaVisible:
-                frame.mediaVisible === true,
+                visibility.mediaVisible,
+
+            musicMetadataVisible:
+                visibility.musicMetadataVisible,
+
+            artworkVisible:
+                visibility.artworkVisible,
 
             graphics: graphics,
 
             extendedTelemetry:
                 convertExtendedTelemetry(display),
 
-            artwork:
-                frame.mediaVisible &&
-                frame.media &&
-                frame.media.artwork
-                    ? {
-                        type: frame.media.artwork.type,
-
-                        reference: resolveArtwork(
-                            frame.media.artwork
-                        ),
-
-                        decoded: false,
-
-                        textureUploaded: false
-                    }
-                    : null,
+            artwork: visibility.artwork,
 
             nativeOutputEnabled: false,
 
@@ -702,16 +938,25 @@ function createBridge(options) {
     }
 
     function getStatistics() {
+
         return clone(statistics);
     }
 
     function getStatus() {
+
         return {
+
             version: VERSION,
 
             adapter: adapter.getStatus(),
 
             statistics: getStatistics(),
+
+            extendedTelemetryEnabled: true,
+
+            independentMediaVisibility: true,
+
+            independentArtworkVisibility: true,
 
             simulationOnly: true,
 
@@ -724,24 +969,23 @@ function createBridge(options) {
     }
 
     function setEnabled(value) {
+
         renderer.reset();
 
         return adapter.setEnabled(value);
     }
 
     function reset() {
+
         adapter.reset();
 
         renderer.reset();
 
-        statistics = {
-            frames: 0,
-            previewFrames: 0,
-            fallbackFrames: 0
-        };
+        statistics = createStatistics();
     }
 
     return {
+
         ingestVehicle: adapter.ingestVehicle,
 
         ingestBC: adapter.ingestBC,
@@ -779,14 +1023,17 @@ function createBridge(options) {
 }
 
 function canConnectToVehicle() {
+
     return false;
 }
 
 function canRenderOnVehicle() {
+
     return false;
 }
 
 module.exports = {
+
     version: VERSION,
 
     getConfiguration: getConfiguration,
@@ -804,6 +1051,9 @@ module.exports = {
 
     convertMedia: convertMedia,
 
+    resolveMediaVisibility:
+        resolveMediaVisibility,
+
     createBridge: createBridge,
 
     canConnectToVehicle: canConnectToVehicle,
@@ -812,7 +1062,7 @@ module.exports = {
 };
 
 /*
- * Offline self-tests.
+ * Standalone offline regression tests.
  */
 
 if (require.main === module) {
@@ -829,13 +1079,17 @@ if (require.main === module) {
 
     var now = 1000;
 
+    function clock() {
+
+        return now;
+    }
+
     var bridge = createBridge({
-        clock: function() {
-            return now;
-        }
+        clock: clock
     });
 
     function refresh() {
+
         assert.strictEqual(
             bridge.ingestVehicle(
                 vehicle.createTestFrame(now)
@@ -858,10 +1112,13 @@ if (require.main === module) {
     }
 
     function recover() {
+
         var frame = refresh();
 
         for (var i = 0; i < 12; i++) {
+
             now += 250;
+
             frame = refresh();
         }
 
@@ -873,6 +1130,7 @@ if (require.main === module) {
         expected,
         tolerance
     ) {
+
         assert.strictEqual(
             typeof actual,
             "number"
@@ -884,20 +1142,240 @@ if (require.main === module) {
         );
     }
 
+    function findText(frame, id) {
+
+        var commands = frame.graphics.text;
+
+        for (var i = 0; i < commands.length; i++) {
+
+            if (commands[i].id === id) {
+
+                return commands[i];
+            }
+        }
+
+        return null;
+    }
+
+    function assertHiddenMedia(frame) {
+
+        assert.strictEqual(
+            frame.mediaVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.musicMetadataVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.artworkVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.artwork,
+            null
+        );
+    }
+
+    function assertFallback(frame) {
+
+        assert.strictEqual(
+            frame.customDisplayVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.gaugesVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.navigationVisible,
+            false
+        );
+
+        assert.strictEqual(
+            frame.graphics,
+            null
+        );
+
+        assert.strictEqual(
+            frame.extendedTelemetry,
+            null
+        );
+
+        assertHiddenMedia(frame);
+
+        assert.strictEqual(
+            frame.factoryFallbackRequired,
+            true
+        );
+
+        assert.strictEqual(
+            frame.factoryFallbackVerified,
+            false
+        );
+
+        assert.strictEqual(
+            frame.factoryFallbackExecuted,
+            false
+        );
+
+        assert.strictEqual(
+            frame.vehicleOutputAllowed,
+            false
+        );
+    }
+
+    function assertMusic(frame, artwork) {
+
+        assert.strictEqual(
+            frame.customDisplayVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.mediaVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            frame.artworkVisible,
+            artwork
+        );
+
+        var content =
+            frame.graphics.bcPanel.content;
+
+        assert.strictEqual(
+            content.type,
+            "music"
+        );
+
+        assert.strictEqual(
+            content.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            content.artworkVisible,
+            artwork
+        );
+
+        assert.strictEqual(
+            content.metadata.title,
+            "Midnight Drive"
+        );
+
+        assert.strictEqual(
+            content.metadata.artist,
+            "Night Avenue"
+        );
+
+        assert.strictEqual(
+            content.metadata.album,
+            "After Dark"
+        );
+
+        assert.ok(
+            findText(frame, "media_title")
+        );
+
+        assert.ok(
+            findText(frame, "media_artist")
+        );
+
+        assert.ok(
+            findText(frame, "media_album")
+        );
+
+        assert.ok(
+            findText(frame, "media_elapsed")
+        );
+
+        assert.ok(
+            findText(frame, "media_duration")
+        );
+
+        assert.ok(
+            findText(frame, "compact_power")
+        );
+
+        if (artwork) {
+
+            assert.ok(frame.artwork);
+
+            assert.strictEqual(
+                frame.artwork.reference,
+                "simulation-artwork-placeholder"
+            );
+
+            assert.strictEqual(
+                frame.artwork.decoded,
+                false
+            );
+
+            assert.strictEqual(
+                frame.artwork.textureUploaded,
+                false
+            );
+
+            assert.strictEqual(
+                content.artwork,
+                "simulation-artwork-placeholder"
+            );
+
+        } else {
+
+            assert.strictEqual(
+                frame.artwork,
+                null
+            );
+
+            assert.strictEqual(
+                content.artwork,
+                null
+            );
+        }
+    }
+
     console.log("");
 
     console.log(
-        "ID7-FullMap v0.12.0 Graphics Bridge"
+        "================================"
     );
 
     console.log(
-        "Module compatibility version: " +
-        VERSION
+        "ID7-FullMap v0.12.0"
+    );
+
+    console.log(
+        "Independent Media Graphics Integration"
+    );
+
+    console.log(
+        "Module compatibility: " + VERSION
     );
 
     console.log(
         "Node.js runtime: " + process.version
     );
+
+    console.log(
+        "================================"
+    );
+
+    /*
+     * Theme and playback time conversion.
+     */
 
     assert.strictEqual(
         resolveTheme(0),
@@ -914,42 +1392,56 @@ if (require.main === module) {
         null
     );
 
-    console.log("PASS: Theme ID conversion");
+    assert.strictEqual(
+        parseTime("1:26"),
+        86
+    );
 
-    assert.strictEqual(parseTime("1:26"), 86);
+    assert.strictEqual(
+        parseTime("3:20"),
+        200
+    );
 
-    assert.strictEqual(parseTime("3:20"), 200);
+    assert.strictEqual(
+        parseTime("1:02:03"),
+        3723
+    );
 
-    assert.strictEqual(parseTime("1:02:03"), 3723);
+    assert.strictEqual(
+        parseTime("1:99"),
+        null
+    );
 
-    assert.strictEqual(parseTime("1:99"), null);
+    assert.strictEqual(
+        parseTime("invalid"),
+        null
+    );
 
-    assert.strictEqual(parseTime("invalid"), null);
-
-    console.log("PASS: Playback time conversion");
+    console.log(
+        "PASS: Theme and playback conversion"
+    );
 
     /*
-     * Extended telemetry conversion tests.
+     * Extended telemetry conversion.
      */
 
     var store = signals.createStore({
-        clock: function() {
-            return now;
-        }
+        clock: clock
     });
 
-    var simulation = signals.createSimulation(
-        store
-    );
+    var simulation =
+        signals.createSimulation(store);
 
-    var display = profile.createDisplayModel(
-        simulation.snapshot(),
-        {
-            bcMode: 2
-        }
-    );
+    var display =
+        profile.createDisplayModel(
+            simulation.snapshot(),
+            {
+                bcMode: 2
+            }
+        );
 
-    var telemetry = convertTelemetry(display);
+    var telemetry =
+        convertTelemetry(display);
 
     assert.strictEqual(
         telemetry.gLong,
@@ -963,11 +1455,12 @@ if (require.main === module) {
 
     approximately(
         telemetry.gMagnitude,
-        Math.sqrt(0.12 * 0.12 + 0.08 * 0.08),
+        Math.sqrt(
+            0.12 * 0.12 +
+            0.08 * 0.08
+        ),
         0.0001
     );
-
-    console.log("PASS: G-Force telemetry conversion");
 
     assert.strictEqual(
         telemetry.tripKm,
@@ -978,8 +1471,6 @@ if (require.main === module) {
         telemetry.averageSpeedKmh,
         62.8
     );
-
-    console.log("PASS: Trip telemetry conversion");
 
     approximately(
         telemetry.fuelEconomy,
@@ -996,8 +1487,6 @@ if (require.main === module) {
         telemetry.electricDrivingPercent,
         64
     );
-
-    console.log("PASS: Efficiency telemetry conversion");
 
     assert.strictEqual(
         telemetry.electricPowerKw,
@@ -1019,36 +1508,33 @@ if (require.main === module) {
         24
     );
 
-    console.log("PASS: Performance telemetry conversion");
+    console.log(
+        "PASS: Extended telemetry conversion"
+    );
 
     /*
-     * Missing extended telemetry must remain
-     * unavailable.
+     * Missing telemetry remains null.
      */
 
-    var missing = convertTelemetry({});
+    var missing =
+        convertExtendedTelemetry({});
 
-    assert.strictEqual(missing.gLong, null);
+    Object.keys(missing).forEach(
+        function(key) {
 
-    assert.strictEqual(missing.gLat, null);
+            assert.strictEqual(
+                missing[key],
+                null
+            );
+        }
+    );
 
-    assert.strictEqual(missing.tripKm, null);
-
-    assert.strictEqual(missing.averageSpeedKmh, null);
-
-    assert.strictEqual(missing.fuelEconomy, null);
-
-    assert.strictEqual(missing.electricPowerKw, null);
-
-    assert.strictEqual(missing.torqueNm, null);
-
-    assert.strictEqual(missing.rpm, null);
-
-    console.log("PASS: Missing telemetry handling");
+    console.log(
+        "PASS: Missing telemetry handling"
+    );
 
     /*
-     * Reject invalid values, units and
-     * non-simulation telemetry.
+     * Invalid values and units.
      */
 
     var invalid = clone(display);
@@ -1088,7 +1574,8 @@ if (require.main === module) {
 
     invalid = clone(display);
 
-    invalid.extendedTelemetry.simulationOnly = false;
+    invalid.extendedTelemetry
+        .simulationOnly = false;
 
     assert.strictEqual(
         convertTelemetry(invalid).gLong,
@@ -1100,11 +1587,12 @@ if (require.main === module) {
         null
     );
 
-    console.log("PASS: Extended telemetry validation");
+    console.log(
+        "PASS: Extended telemetry validation"
+    );
 
     /*
-     * Signed electric power and zero engine
-     * speed are valid simulated readings.
+     * Signed electric power and zero RPM.
      */
 
     store.update(
@@ -1119,11 +1607,13 @@ if (require.main === module) {
         "simulation"
     );
 
-    display = profile.createDisplayModel(
-        store.snapshot()
-    );
+    display =
+        profile.createDisplayModel(
+            store.snapshot()
+        );
 
-    telemetry = convertTelemetry(display);
+    telemetry =
+        convertTelemetry(display);
 
     assert.strictEqual(
         telemetry.electricPowerKw,
@@ -1135,19 +1625,23 @@ if (require.main === module) {
         0
     );
 
-    console.log("PASS: Regeneration and zero RPM");
+    console.log(
+        "PASS: Regeneration and zero RPM"
+    );
 
     /*
-     * Verify optional acceleration expiration.
+     * Optional telemetry expiration.
      */
 
     now += 600;
 
-    display = profile.createDisplayModel(
-        store.snapshot()
-    );
+    display =
+        profile.createDisplayModel(
+            store.snapshot()
+        );
 
-    telemetry = convertTelemetry(display);
+    telemetry =
+        convertTelemetry(display);
 
     assert.strictEqual(
         telemetry.gLong,
@@ -1169,27 +1663,17 @@ if (require.main === module) {
         38.5
     );
 
-    console.log("PASS: Stale optional telemetry");
+    console.log(
+        "PASS: Stale optional telemetry"
+    );
 
     /*
-     * Existing graphics bridge integration tests.
+     * Initial fallback and recovery.
      */
 
     var frame = bridge.renderFrame();
 
-    assert.strictEqual(
-        frame.customDisplayVisible,
-        false
-    );
-
-    assert.strictEqual(frame.graphics, null);
-
-    assert.strictEqual(
-        frame.extendedTelemetry,
-        null
-    );
-
-    console.log("PASS: Initial protected state");
+    assertFallback(frame);
 
     frame = recover();
 
@@ -1208,8 +1692,6 @@ if (require.main === module) {
         true
     );
 
-    console.log("PASS: Native graphics plan");
-
     approximately(
         frame.graphics.shader.uniforms.u_speed,
         54,
@@ -1221,29 +1703,21 @@ if (require.main === module) {
         42
     );
 
-    console.log("PASS: Gauge uniform conversion");
-
-    assert.strictEqual(
-        frame.graphics.shader.uniforms
-            .u_resolution[0],
-        1920
+    assert.deepStrictEqual(
+        frame.graphics.shader.uniforms.u_resolution,
+        [1920, 720]
     );
 
-    assert.strictEqual(
-        frame.graphics.shader.uniforms
-            .u_resolution[1],
-        720
+    assert.ok(
+        frame.graphics.text.length > 0
     );
 
-    console.log("PASS: Display resolution");
-
-    assert.ok(frame.graphics.text.length > 0);
-
-    console.log("PASS: Dynamic text commands");
+    console.log(
+        "PASS: Native graphics plan"
+    );
 
     /*
-     * Verify extended telemetry reaches
-     * the guarded graphics bridge.
+     * Guarded extended telemetry.
      */
 
     assert.strictEqual(
@@ -1287,12 +1761,12 @@ if (require.main === module) {
         1650
     );
 
-    console.log("PASS: Guarded extended telemetry");
+    console.log(
+        "PASS: Guarded extended telemetry"
+    );
 
     /*
-     * Verify BC panel types and confirm
-     * the extended bridge data remains
-     * available for each mode.
+     * Extended BC modes.
      */
 
     var extendedModes = [
@@ -1319,6 +1793,7 @@ if (require.main === module) {
         e < extendedModes.length;
         e++
     ) {
+
         bridge.setBCMode(
             extendedModes[e].id
         );
@@ -1349,16 +1824,21 @@ if (require.main === module) {
             frame.extendedTelemetry.electricPowerKw,
             28
         );
+
+        assertHiddenMedia(frame);
     }
 
-    console.log("PASS: Extended BC mode integration");
+    console.log(
+        "PASS: Extended BC mode integration"
+    );
 
     /*
-     * Missing optional telemetry must not
-     * disable the entire graphics session.
+     * Invalid optional telemetry must not
+     * disable the entire graphics plan.
      */
 
-    var optional = vehicle.createTestFrame(now);
+    var optional =
+        vehicle.createTestFrame(now);
 
     optional.values.gLong = 99;
 
@@ -1388,7 +1868,106 @@ if (require.main === module) {
         0.12
     );
 
-    console.log("PASS: Optional telemetry recovery");
+    console.log(
+        "PASS: Optional telemetry recovery"
+    );
+
+    /*
+     * Music with artwork enabled.
+     */
+
+    bridge.setBCMode(1);
+
+    bridge.setArtworkEnabled(true);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, true);
+
+    assert.strictEqual(
+        frame.graphics.bcPanel.content.metadata.elapsed,
+        "1:26"
+    );
+
+    var originalMetadata = clone(
+        frame.graphics.bcPanel.content.metadata
+    );
+
+    console.log(
+        "PASS: Music with artwork enabled"
+    );
+
+    /*
+     * Music without artwork.
+     */
+
+    bridge.setArtworkEnabled(false);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, false);
+
+    assert.deepStrictEqual(
+        frame.graphics.bcPanel.content.metadata,
+        originalMetadata
+    );
+
+    assert.strictEqual(
+        frame.navigationVisible,
+        true
+    );
+
+    console.log(
+        "PASS: Music metadata without artwork"
+    );
+
+    /*
+     * Re-enable artwork without changing
+     * the current playback metadata.
+     */
+
+    bridge.setArtworkEnabled(true);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, true);
+
+    assert.deepStrictEqual(
+        frame.graphics.bcPanel.content.metadata,
+        originalMetadata
+    );
+
+    console.log(
+        "PASS: Independent artwork restoration"
+    );
+
+    /*
+     * Preserve artwork preference across
+     * BC mode changes.
+     */
+
+    bridge.setArtworkEnabled(false);
+
+    bridge.setBCMode(0);
+
+    frame = bridge.renderFrame();
+
+    assertHiddenMedia(frame);
+
+    bridge.setBCMode(1);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, false);
+
+    console.log(
+        "PASS: Artwork preference persistence"
+    );
+
+    /*
+     * All five themes, six BC modes,
+     * and two artwork preferences.
+     */
 
     var combinations = 0;
 
@@ -1406,100 +1985,197 @@ if (require.main === module) {
                 true
             );
 
-            frame = bridge.renderFrame();
+            for (var art = 0; art < 2; art++) {
 
-            assert.strictEqual(
-                frame.customDisplayVisible,
-                true
-            );
+                bridge.setArtworkEnabled(
+                    art === 1
+                );
 
-            assert.strictEqual(
-                frame.graphics.shader.uniforms.u_theme,
-                theme
-            );
+                frame = bridge.renderFrame();
 
-            assert.strictEqual(
-                frame.graphics.shader.uniforms.u_bcMode,
-                mode
-            );
+                assert.strictEqual(
+                    frame.customDisplayVisible,
+                    true
+                );
 
-            assert.strictEqual(
-                frame.vehicleOutputAllowed,
-                false
-            );
+                assert.strictEqual(
+                    frame.graphics.shader.uniforms.u_theme,
+                    theme
+                );
 
-            combinations++;
+                assert.strictEqual(
+                    frame.graphics.shader.uniforms.u_bcMode,
+                    mode
+                );
+
+                assert.strictEqual(
+                    frame.vehicleOutputAllowed,
+                    false
+                );
+
+                if (mode === 1) {
+
+                    assertMusic(
+                        frame,
+                        art === 1
+                    );
+
+                } else {
+
+                    assertHiddenMedia(frame);
+                }
+
+                combinations++;
+            }
         }
     }
 
-    assert.strictEqual(combinations, 30);
-
-    console.log("PASS: All 30 graphics combinations");
-
-    bridge.setBCMode(1);
-
-    frame = bridge.renderFrame();
-
-    assert.strictEqual(frame.mediaVisible, true);
-
     assert.strictEqual(
-        frame.graphics.bcPanel.content.type,
-        "music"
+        combinations,
+        60
     );
 
-    assert.strictEqual(
-        frame.graphics.bcPanel.content.metadata.title,
-        "Midnight Drive"
+    console.log(
+        "PASS: All 60 graphics combinations"
     );
-
-    assert.strictEqual(
-        frame.graphics.bcPanel.content.metadata.elapsed,
-        "1:26"
-    );
-
-    console.log("PASS: Music graphics integration");
-
-    assert.strictEqual(
-        frame.artwork.decoded,
-        false
-    );
-
-    assert.strictEqual(
-        frame.artwork.textureUploaded,
-        false
-    );
-
-    console.log("PASS: Artwork output restrictions");
 
     /*
-     * Preserve the v0.11.1 artwork fix.
+     * Unsupported image references must
+     * not disable valid music metadata.
      */
 
-    bridge.setArtworkEnabled(false);
+    var mediaFixture = {
 
-    frame = bridge.renderFrame();
+        simulationOnly: true,
+
+        nativeOutputEnabled: false,
+
+        vehicleOutputAllowed: false,
+
+        customDisplayVisible: true,
+
+        gaugesVisible: true,
+
+        mediaVisible: true,
+
+        musicMetadataVisible: true,
+
+        artworkVisible: true,
+
+        display: {
+            bcMode: {
+                id: 1
+            }
+        },
+
+        media: {
+
+            visible: true,
+
+            musicMetadataVisible: true,
+
+            artworkVisible: true,
+
+            simulationOnly: true,
+
+            vehicleOutputAllowed: false,
+
+            title: "Midnight Drive",
+
+            artist: "Night Avenue",
+
+            album: "After Dark",
+
+            elapsed: "1:26",
+
+            duration: "3:20",
+
+            playing: true,
+
+            artwork: {
+                type: "image"
+            }
+        }
+    };
+
+    var visibility =
+        resolveMediaVisibility(mediaFixture);
 
     assert.strictEqual(
-        frame.customDisplayVisible,
+        visibility.musicMetadataVisible,
         true
     );
 
     assert.strictEqual(
-        frame.artwork,
+        visibility.artworkVisible,
+        false
+    );
+
+    assert.strictEqual(
+        visibility.artwork,
         null
     );
 
-    bridge.setArtworkEnabled(true);
+    var converted = convertMedia(
+        mediaFixture.media,
+        visibility.artworkVisible
+    );
 
-    frame = bridge.renderFrame();
+    assert.strictEqual(
+        converted.title,
+        "Midnight Drive"
+    );
 
-    assert.ok(frame.artwork);
+    assert.strictEqual(
+        converted.elapsed,
+        86
+    );
 
-    console.log("PASS: Artwork visibility regression");
+    assert.strictEqual(
+        converted.artwork,
+        null
+    );
+
+    console.log(
+        "PASS: Unsupported artwork isolation"
+    );
+
+    /*
+     * Reject unsafe media visibility claims.
+     */
+
+    mediaFixture.media.vehicleOutputAllowed = true;
+
+    visibility =
+        resolveMediaVisibility(mediaFixture);
+
+    assert.strictEqual(
+        visibility.musicMetadataVisible,
+        false
+    );
+
+    assert.strictEqual(
+        visibility.artworkVisible,
+        false
+    );
+
+    console.log(
+        "PASS: Media output restrictions"
+    );
+
+    /*
+     * Independent navigation visibility.
+     */
+
+    bridge.setBCMode(1);
+
+    bridge.setArtworkEnabled(false);
 
     bridge.setNavigationEnabled(false);
 
     frame = bridge.renderFrame();
+
+    assertMusic(frame, false);
 
     assert.strictEqual(
         frame.graphics.map.enabled,
@@ -1508,9 +2184,98 @@ if (require.main === module) {
 
     bridge.setNavigationEnabled(true);
 
-    console.log("PASS: Map visibility");
+    frame = bridge.renderFrame();
 
-    var warning = vehicle.createTestFrame(now);
+    assertMusic(frame, false);
+
+    assert.strictEqual(
+        frame.graphics.map.enabled,
+        true
+    );
+
+    console.log(
+        "PASS: Independent navigation visibility"
+    );
+
+    /*
+     * Allow music to expire while vehicle
+     * telemetry and heartbeats remain fresh.
+     */
+
+    bridge.setArtworkEnabled(true);
+
+    for (var stale = 0; stale < 61; stale++) {
+
+        now += 250;
+
+        assert.strictEqual(
+            bridge.ingestVehicle(
+                vehicle.createTestFrame(now)
+            ).accepted,
+            true
+        );
+
+        bridge.reportRenderer(true);
+
+        bridge.reportConnection(true);
+
+        frame = bridge.renderFrame();
+    }
+
+    assert.strictEqual(
+        frame.customDisplayVisible,
+        true
+    );
+
+    assert.strictEqual(
+        frame.gaugesVisible,
+        true
+    );
+
+    assert.strictEqual(
+        frame.navigationVisible,
+        true
+    );
+
+    assertHiddenMedia(frame);
+
+    assert.strictEqual(
+        findText(frame, "media_title"),
+        null
+    );
+
+    assert.strictEqual(
+        findText(frame, "media_artist"),
+        null
+    );
+
+    assert.ok(
+        findText(frame, "compact_power")
+    );
+
+    assert.strictEqual(
+        frame.graphics.bcPanel.content.metadata,
+        null
+    );
+
+    console.log(
+        "PASS: Stale media graphics suppression"
+    );
+
+    frame = refresh();
+
+    assertMusic(frame, true);
+
+    console.log(
+        "PASS: Media graphics recovery"
+    );
+
+    /*
+     * Simulated warning fallback.
+     */
+
+    var warning =
+        vehicle.createTestFrame(now);
 
     warning.values.warningActive = true;
 
@@ -1518,73 +2283,112 @@ if (require.main === module) {
 
     frame = bridge.renderFrame();
 
-    assert.strictEqual(
-        frame.customDisplayVisible,
-        false
+    assertFallback(frame);
+
+    console.log(
+        "PASS: Warning graphics suppression"
     );
-
-    assert.strictEqual(frame.graphics, null);
-
-    assert.strictEqual(frame.artwork, null);
-
-    assert.strictEqual(
-        frame.extendedTelemetry,
-        null
-    );
-
-    console.log("PASS: Warning graphics suppression");
 
     frame = recover();
 
-    assert.strictEqual(
-        frame.customDisplayVisible,
-        true
+    assertMusic(frame, true);
+
+    console.log(
+        "PASS: Controlled graphics recovery"
     );
 
-    console.log("PASS: Controlled graphics recovery");
+    /*
+     * Renderer failure.
+     */
 
     bridge.reportRenderer(false);
 
     frame = bridge.renderFrame();
 
-    assert.strictEqual(frame.graphics, null);
+    assertFallback(frame);
 
-    console.log("PASS: Renderer failure suppression");
+    console.log(
+        "PASS: Renderer failure suppression"
+    );
 
-    recover();
+    frame = recover();
+
+    assertMusic(frame, true);
+
+    /*
+     * Connection failure.
+     */
 
     bridge.reportConnection(false);
 
     frame = bridge.renderFrame();
 
-    assert.strictEqual(frame.graphics, null);
+    assertFallback(frame);
 
-    console.log("PASS: Connection failure suppression");
+    console.log(
+        "PASS: Connection failure suppression"
+    );
 
-    recover();
+    frame = recover();
+
+    assertMusic(frame, true);
+
+    /*
+     * Stale vehicle telemetry.
+     */
 
     now += 600;
 
     frame = bridge.renderFrame();
 
-    assert.strictEqual(frame.graphics, null);
+    assertFallback(frame);
 
-    assert.strictEqual(
-        frame.extendedTelemetry,
-        null
+    console.log(
+        "PASS: Stale telemetry suppression"
     );
 
-    console.log("PASS: Stale telemetry suppression");
+    frame = recover();
 
-    recover();
+    assertMusic(frame, true);
+
+    /*
+     * Preserve disabled artwork preference
+     * during failure and recovery.
+     */
+
+    bridge.setArtworkEnabled(false);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, false);
+
+    bridge.reportRenderer(false);
+
+    frame = bridge.renderFrame();
+
+    assertFallback(frame);
+
+    frame = recover();
+
+    assertMusic(frame, false);
+
+    console.log(
+        "PASS: Artwork preference after recovery"
+    );
+
+    /*
+     * Manual graphics disable.
+     */
 
     bridge.setEnabled(false);
 
     frame = bridge.renderFrame();
 
-    assert.strictEqual(frame.graphics, null);
+    assertFallback(frame);
 
-    console.log("PASS: Manual graphics disable");
+    console.log(
+        "PASS: Manual graphics disable"
+    );
 
     bridge.setEnabled(true);
 
@@ -1594,6 +2398,56 @@ if (require.main === module) {
         frame.customDisplayVisible,
         true
     );
+
+    assertHiddenMedia(frame);
+
+    bridge.setBCMode(1);
+
+    frame = bridge.renderFrame();
+
+    assertMusic(frame, false);
+
+    console.log(
+        "PASS: Controlled graphics re-enable"
+    );
+
+    /*
+     * Independent visibility statistics.
+     */
+
+    var stats = bridge.getStatistics();
+
+    assert.ok(
+        stats.musicMetadataFrames > 0
+    );
+
+    assert.ok(
+        stats.artworkFrames > 0
+    );
+
+    assert.ok(
+        stats.metadataOnlyFrames > 0
+    );
+
+    assert.strictEqual(
+        stats.musicMetadataFrames,
+        stats.artworkFrames +
+            stats.metadataOnlyFrames
+    );
+
+    assert.strictEqual(
+        stats.frames,
+        stats.previewFrames +
+            stats.fallbackFrames
+    );
+
+    console.log(
+        "PASS: Graphics visibility statistics"
+    );
+
+    /*
+     * Vehicle output restrictions.
+     */
 
     assert.strictEqual(
         frame.nativeOutputEnabled,
@@ -1611,6 +2465,11 @@ if (require.main === module) {
     );
 
     assert.strictEqual(
+        frame.factoryFallbackExecuted,
+        false
+    );
+
+    assert.strictEqual(
         canConnectToVehicle(),
         false
     );
@@ -1620,31 +2479,79 @@ if (require.main === module) {
         false
     );
 
-    console.log("PASS: Vehicle output restrictions");
+    console.log(
+        "PASS: Vehicle output restrictions"
+    );
+
+    /*
+     * Full bridge reset.
+     */
 
     bridge.reset();
 
+    stats = bridge.getStatistics();
+
     assert.strictEqual(
-        bridge.getStatistics().frames,
+        stats.frames,
         0
     );
 
     assert.strictEqual(
-        bridge.renderFrame().graphics,
-        null
+        stats.musicMetadataFrames,
+        0
     );
 
-    console.log("PASS: Graphics bridge reset");
+    assert.strictEqual(
+        stats.artworkFrames,
+        0
+    );
+
+    assert.strictEqual(
+        stats.metadataOnlyFrames,
+        0
+    );
+
+    assertFallback(
+        bridge.renderFrame()
+    );
+
+    console.log(
+        "PASS: Graphics bridge reset"
+    );
 
     console.log("");
+
+    console.log(
+        "================================"
+    );
+
+    console.log(
+        "GRAPHICS BRIDGE SUMMARY"
+    );
+
+    console.log(
+        "================================"
+    );
 
     console.log("Gauge themes: 5");
 
     console.log("BC modes: 6");
 
-    console.log("Graphics combinations: 30");
+    console.log("Graphics combinations: 60");
 
     console.log("Extended telemetry: ENABLED");
+
+    console.log("Independent metadata: ENABLED");
+
+    console.log("Independent artwork: ENABLED");
+
+    console.log("Media expiration: TESTED");
+
+    console.log("Image decoding: DISABLED");
+
+    console.log("Texture uploads: DISABLED");
+
+    console.log("Simulation only: YES");
 
     console.log("Live telemetry: UNVERIFIED");
 
