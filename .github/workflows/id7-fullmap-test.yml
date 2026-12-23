@@ -175,6 +175,16 @@ jobs:
         run: node test_navigation_runtime.js
 
       # =====================================
+      # NAVIGATION PREFERENCE REGRESSION
+      # =====================================
+
+      - name: Navigation preference syntax
+        run: node --check test_navigation_preferences.js
+
+      - name: Navigation preference regression tests
+        run: node test_navigation_preferences.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -289,6 +299,7 @@ jobs:
           echo "Graphics runtime tests: PASSED"
           echo "Navigation fixture tests: PASSED"
           echo "Navigation runtime tests: PASSED"
+          echo "Navigation preference tests: PASSED"
           echo "======================================"
           echo "Live navigation video verified: NO"
           echo "Live CarPlay verified: NO"
