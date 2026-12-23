@@ -504,9 +504,22 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_bc_display_session.js
 
+      - name: Check BMW navigation mapping syntax
+        run: node --check native_bmw_navigation_mapping.js
+
+      - name: Check BMW navigation mapping test syntax
+        run: node --check test_native_bmw_navigation_mapping.js
+
+      - name: Import BMW navigation mapping
+        run: node -e "require('./native_bmw_navigation_mapping')"
+
+      - name: BMW navigation mapping regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_navigation_mapping.js
+
       - name: Test completion summary
         run: |
-          echo "ID7-FullMap v0.16.3"
+          echo "ID7-FullMap v0.16.4"
           echo "BMW signal mapping regression tests: PASSED"
           echo "BMW telemetry source regression tests: PASSED"
           echo "BMW subscription adapter regression tests: PASSED"
