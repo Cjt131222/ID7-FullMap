@@ -1,11 +1,13 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.9.0
+ * ID7-FullMap v0.12.0
  * BMW 530e Hybrid Vehicle Profile
+ * Extended Vehicle Telemetry
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline development only.
+ * Node.js 8 compatible syntax.
  * Vehicle compatibility is unverified.
  */
 
@@ -319,6 +321,29 @@ var PROFILE = {
         albumArtworkEnabled: true
     },
 
+    extendedTelemetry: {
+
+        simulationOnly: true,
+
+        liveTelemetryVerified: false,
+
+        acceleration: true,
+
+        tripData: true,
+
+        fuelEconomy: true,
+
+        electricPower: true,
+
+        engineSpeed: true,
+
+        torque: true,
+
+        batteryTemperature: true,
+
+        electricDrivingPercentage: true
+    },
+
     safety: {
 
         vehicleConnectionEnabled: false,
@@ -530,6 +555,41 @@ function displayValue(value, suffix) {
         (suffix || "");
 }
 
+/*
+ * Create a numeric display field while
+ * preserving the original signal value.
+ *
+ * Invalid or stale values remain null.
+ * A missing value is never converted to zero.
+ */
+
+function numericField(value, unit, decimals) {
+
+    var valid = finiteNumber(value);
+
+    var formatted = valid
+        ? rounded(value, decimals)
+        : null;
+
+    return {
+
+        value: valid
+            ? value
+            : null,
+
+        text: valid
+            ? String(formatted) +
+                (unit ? " " + unit : "")
+            : "--",
+
+        unit: unit,
+
+        valid: valid,
+
+        simulationOnly: true
+    };
+}
+
 function normalizePreferences(input) {
 
     input = input || {};
@@ -567,6 +627,211 @@ function normalizePreferences(input) {
     });
 
     return result;
+}
+
+/*
+ * Extended telemetry for BC displays.
+ *
+ * Raw metric values are preserved alongside
+ * converted US display values.
+ */
+
+function createExtendedTelemetry(snapshot) {
+
+    var longitudinal =
+        validSignal(snapshot, "longitudinalG");
+
+    var lateral =
+        validSignal(snapshot, "lateralG");
+
+    var tripKm =
+        validSignal(snapshot, "tripDistanceKm");
+
+    var averageKmh =
+        validSignal(snapshot, "averageSpeedKmh");
+
+    var consumption =
+        validSignal(snapshot, "consumptionL100Km");
+
+    var electricPower =
+        validSignal(snapshot, "electricPowerKw");
+
+    var electricDriving =
+        validSignal(
+            snapshot,
+            "electricDrivingPercent"
+        );
+
+    var torque =
+        validSignal(snapshot, "torqueNm");
+
+    var rpm =
+        validSignal(snapshot, "rpm");
+
+    var batteryTemp =
+        validSignal(snapshot, "batteryTempC");
+
+    var tripMiles =
+        signals.kmToMiles(tripKm);
+
+    var averageMph =
+        signals.kmhToMph(averageKmh);
+
+    var mpg =
+        signals.litersToMPG(consumption);
+
+    var batteryTempF =
+        signals.celsiusToFahrenheit(
+            batteryTemp
+        );
+
+    var magnitude = null;
+
+    if (
+        finiteNumber(longitudinal) &&
+        finiteNumber(lateral)
+    ) {
+
+        magnitude = Math.sqrt(
+
+            longitudinal * longitudinal +
+
+            lateral * lateral
+        );
+    }
+
+    return {
+
+        simulationOnly: true,
+
+        liveTelemetryVerified: false,
+
+        vehicleOutputAllowed: false,
+
+        acceleration: {
+
+            longitudinal:
+                numericField(
+                    longitudinal,
+                    "g",
+                    2
+                ),
+
+            lateral:
+                numericField(
+                    lateral,
+                    "g",
+                    2
+                ),
+
+            magnitude:
+                numericField(
+                    magnitude,
+                    "g",
+                    2
+                ),
+
+            valid:
+                finiteNumber(longitudinal) &&
+                finiteNumber(lateral)
+        },
+
+        trip: {
+
+            distanceKm:
+                numericField(
+                    tripKm,
+                    "km",
+                    1
+                ),
+
+            distanceMiles:
+                numericField(
+                    tripMiles,
+                    "mi",
+                    1
+                ),
+
+            averageSpeedKmh:
+                numericField(
+                    averageKmh,
+                    "km/h",
+                    1
+                ),
+
+            averageSpeedMph:
+                numericField(
+                    averageMph,
+                    "mph",
+                    1
+                )
+        },
+
+        efficiency: {
+
+            consumptionL100Km:
+                numericField(
+                    consumption,
+                    "L/100km",
+                    2
+                ),
+
+            fuelEconomyMPG:
+                numericField(
+                    mpg,
+                    "MPG",
+                    1
+                ),
+
+            electricDrivingPercent:
+                numericField(
+                    electricDriving,
+                    "%",
+                    0
+                )
+        },
+
+        performance: {
+
+            electricPowerKw:
+                numericField(
+                    electricPower,
+                    "kW",
+                    1
+                ),
+
+            torqueNm:
+                numericField(
+                    torque,
+                    "Nm",
+                    0
+                ),
+
+            engineRPM:
+                numericField(
+                    rpm,
+                    "RPM",
+                    0
+                )
+        },
+
+        battery: {
+
+            temperatureC:
+                numericField(
+                    batteryTemp,
+                    "\u00b0C",
+                    1
+                ),
+
+            temperatureF:
+                numericField(
+                    batteryTempF,
+                    "\u00b0F",
+                    1
+                )
+        }
+    };
 }
 
 function createDisplayModel(snapshot, preferences) {
@@ -641,6 +906,9 @@ function createDisplayModel(snapshot, preferences) {
     var drivingMode =
         getDrivingMode(mode);
 
+    var extended =
+        createExtendedTelemetry(snapshot);
+
     var requiredMissing =
         signals.getRequiredSignals().filter(
             function(name) {
@@ -696,6 +964,17 @@ function createDisplayModel(snapshot, preferences) {
         albumArtworkVisible:
             healthy &&
             settings.albumArtworkEnabled &&
+            settings.bcMode === 1,
+
+        /*
+         * Independent music panel preference.
+         *
+         * Actual media availability is handled
+         * by the media adapter and safety guard.
+         */
+
+        musicPanelVisible:
+            healthy &&
             settings.bcMode === 1,
 
         speed: {
@@ -802,6 +1081,28 @@ function createDisplayModel(snapshot, preferences) {
 
         driveMode: displayValue(mode),
 
+        /*
+         * Extended BC telemetry.
+         */
+
+        acceleration:
+            extended.acceleration,
+
+        trip:
+            extended.trip,
+
+        efficiency:
+            extended.efficiency,
+
+        performance:
+            extended.performance,
+
+        batteryTemperature:
+            extended.battery,
+
+        extendedTelemetry:
+            extended,
+
         warningActive: warning,
 
         ignitionOn: ignition,
@@ -838,6 +1139,9 @@ module.exports = {
 
     normalizePreferences:
         normalizePreferences,
+
+    createExtendedTelemetry:
+        createExtendedTelemetry,
 
     createDisplayModel:
         createDisplayModel,
@@ -975,14 +1279,441 @@ if (require.main === module) {
         true
     );
 
+    /*
+     * Extended G-Force tests.
+     */
+
+    assert.strictEqual(
+
+        display.acceleration.longitudinal.value,
+
+        0.12
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.lateral.value,
+
+        0.08
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.valid,
+
+        true
+    );
+
+    assert.ok(
+
+        Math.abs(
+
+            display.acceleration.magnitude.value -
+
+            Math.sqrt(0.12 * 0.12 + 0.08 * 0.08)
+
+        ) < 0.0001
+    );
+
+    console.log("PASS: Extended G-Force telemetry");
+
+    /*
+     * Trip data tests.
+     */
+
+    assert.strictEqual(
+
+        display.trip.distanceKm.value,
+
+        38.5
+    );
+
+    assert.strictEqual(
+
+        display.trip.distanceMiles.text,
+
+        "23.9 mi"
+    );
+
+    assert.strictEqual(
+
+        display.trip.averageSpeedKmh.value,
+
+        62.8
+    );
+
+    assert.strictEqual(
+
+        display.trip.averageSpeedMph.text,
+
+        "39 mph"
+    );
+
+    console.log("PASS: Extended trip telemetry");
+
+    /*
+     * Fuel economy tests.
+     */
+
+    assert.strictEqual(
+
+        display.efficiency.consumptionL100Km.value,
+
+        5.52
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.fuelEconomyMPG.text,
+
+        "42.6 MPG"
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.electricDrivingPercent.value,
+
+        64
+    );
+
+    console.log("PASS: Extended fuel economy telemetry");
+
+    /*
+     * Sport display tests.
+     */
+
+    assert.strictEqual(
+
+        display.performance.electricPowerKw.value,
+
+        28
+    );
+
+    assert.strictEqual(
+
+        display.performance.torqueNm.value,
+
+        180
+    );
+
+    assert.strictEqual(
+
+        display.performance.engineRPM.value,
+
+        1650
+    );
+
+    console.log("PASS: Extended sport telemetry");
+
+    /*
+     * Battery temperature tests.
+     */
+
+    assert.strictEqual(
+
+        display.batteryTemperature.temperatureC.value,
+
+        24
+    );
+
+    assert.strictEqual(
+
+        display.batteryTemperature.temperatureF.text,
+
+        "75.2 \u00b0F"
+    );
+
+    console.log("PASS: Battery temperature telemetry");
+
+    /*
+     * Independent music panel preference.
+     */
+
+    display = createDisplayModel(
+
+        simulation.snapshot(),
+
+        {
+
+            bcMode: 1,
+
+            albumArtworkEnabled: false
+        }
+    );
+
+    assert.strictEqual(
+
+        display.albumArtworkVisible,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.musicPanelVisible,
+
+        true
+    );
+
+    display = createDisplayModel(
+
+        simulation.snapshot(),
+
+        {
+
+            bcMode: 0,
+
+            albumArtworkEnabled: true
+        }
+    );
+
+    assert.strictEqual(
+
+        display.musicPanelVisible,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.albumArtworkVisible,
+
+        false
+    );
+
+    console.log("PASS: Independent music panel preference");
+
+    /*
+     * Zero consumption must not generate
+     * infinite MPG or fabricated values.
+     */
+
     store.update(
-        "warningActive",
-        true,
+
+        "consumptionL100Km",
+
+        0,
+
         "simulation"
     );
 
     display = createDisplayModel(
+
         store.snapshot()
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.fuelEconomyMPG.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.fuelEconomyMPG.valid,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.fuelEconomyMPG.text,
+
+        "--"
+    );
+
+    store.update(
+
+        "consumptionL100Km",
+
+        5.52,
+
+        "simulation"
+    );
+
+    console.log("PASS: Zero consumption handling");
+
+    /*
+     * Negative electric power is preserved
+     * for simulated regeneration.
+     */
+
+    store.update(
+
+        "electricPowerKw",
+
+        -15,
+
+        "simulation"
+    );
+
+    display = createDisplayModel(
+
+        store.snapshot()
+    );
+
+    assert.strictEqual(
+
+        display.performance.electricPowerKw.value,
+
+        -15
+    );
+
+    store.update(
+
+        "electricPowerKw",
+
+        28,
+
+        "simulation"
+    );
+
+    console.log("PASS: Signed electric power");
+
+    /*
+     * Invalid optional telemetry must remain
+     * unavailable without fabricating values.
+     */
+
+    store.update(
+
+        "longitudinalG",
+
+        99,
+
+        "simulation"
+    );
+
+    display = createDisplayModel(
+
+        store.snapshot()
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.longitudinal.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.magnitude.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.valid,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.simulationHealthy,
+
+        true
+    );
+
+    store.update(
+
+        "longitudinalG",
+
+        0.12,
+
+        "simulation"
+    );
+
+    console.log("PASS: Invalid optional telemetry");
+
+    /*
+     * Missing telemetry handling.
+     */
+
+    var empty =
+        createExtendedTelemetry(null);
+
+    assert.strictEqual(
+
+        empty.acceleration.longitudinal.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        empty.trip.distanceKm.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        empty.efficiency.fuelEconomyMPG.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        empty.performance.electricPowerKw.value,
+
+        null
+    );
+
+    console.log("PASS: Missing extended telemetry");
+
+    /*
+     * Reject snapshots claiming live input.
+     */
+
+    var unsafe = simulation.snapshot();
+
+    unsafe.source = "vehicle";
+
+    var rejected =
+        createExtendedTelemetry(unsafe);
+
+    assert.strictEqual(
+
+        rejected.performance.electricPowerKw.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        rejected.acceleration.valid,
+
+        false
+    );
+
+    console.log("PASS: Live telemetry restrictions");
+
+    /*
+     * Existing warning and stale data tests.
+     */
+
+    store.update(
+
+        "warningActive",
+
+        true,
+
+        "simulation"
+    );
+
+    display = createDisplayModel(
+
+        store.snapshot(),
+
+        {
+
+            bcMode: 1
+        }
     );
 
     assert.strictEqual(
@@ -992,6 +1723,16 @@ if (require.main === module) {
 
     assert.strictEqual(
         display.simulationHealthy,
+        false
+    );
+
+    assert.strictEqual(
+        display.musicPanelVisible,
+        false
+    );
+
+    assert.strictEqual(
+        display.albumArtworkVisible,
         false
     );
 
@@ -1017,6 +1758,27 @@ if (require.main === module) {
     );
 
     assert.strictEqual(
+
+        display.acceleration.longitudinal.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.lateral.value,
+
+        null
+    );
+
+    assert.strictEqual(
+
+        display.acceleration.magnitude.value,
+
+        null
+    );
+
+    assert.strictEqual(
         display.factoryFallbackRequired,
         true
     );
@@ -1025,6 +1787,55 @@ if (require.main === module) {
         display.vehicleOutputAllowed,
         false
     );
+
+    /*
+     * Trip and efficiency signals have longer
+     * timeouts than acceleration signals.
+     */
+
+    assert.strictEqual(
+
+        display.trip.distanceKm.valid,
+
+        true
+    );
+
+    time += 15000;
+
+    display = createDisplayModel(
+
+        store.snapshot()
+    );
+
+    assert.strictEqual(
+
+        display.trip.distanceKm.valid,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.efficiency.fuelEconomyMPG.valid,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.performance.electricPowerKw.valid,
+
+        false
+    );
+
+    assert.strictEqual(
+
+        display.batteryTemperature.temperatureC.valid,
+
+        false
+    );
+
+    console.log("PASS: Extended telemetry expiration");
 
     assert.strictEqual(
         canRenderOnVehicle(),
@@ -1037,22 +1848,53 @@ if (require.main === module) {
     );
 
     console.log("");
-    console.log("ID7-FullMap v" + VERSION);
-    console.log("BMW 530e Hybrid Profile");
+
+    console.log(
+        "ID7-FullMap v0.12.0"
+    );
+
+    console.log(
+        "BMW 530e Extended Vehicle Profile"
+    );
+
+    console.log(
+        "Module compatibility version: " +
+        VERSION
+    );
+
     console.log("------------------------------");
 
     console.log("PASS: Vehicle profile");
+
     console.log("PASS: Five gauge themes");
+
     console.log("PASS: Six BC modes");
+
     console.log("PASS: Driving mode configuration");
+
     console.log("PASS: Accent color selection");
+
     console.log("PASS: Display unit conversions");
+
     console.log("PASS: Simulated display model");
+
+    console.log("PASS: Extended BC telemetry");
+
     console.log("PASS: Warning handling");
+
     console.log("PASS: Stale data handling");
+
     console.log("PASS: Vehicle output restrictions");
 
+    console.log("");
+
     console.log("Vehicle connection: DISABLED");
+
+    console.log("Live telemetry: UNVERIFIED");
+
     console.log("Vehicle rendering: DISABLED");
+
+    console.log("Factory fallback: UNVERIFIED");
+
     console.log("RESULT: PASS");
 }
