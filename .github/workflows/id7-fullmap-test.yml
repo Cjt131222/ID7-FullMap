@@ -267,6 +267,18 @@ jobs:
       - name: Native client bridge regression tests
         run: node test_native_client_bridge.js
 
+      - name: Native rendering pipeline syntax
+        run: node --check native_render_pipeline.js
+
+      - name: Native rendering pipeline test syntax
+        run: node --check test_native_render_pipeline.js
+
+      - name: Load native rendering pipeline
+        run: node -e "require('./native_render_pipeline')"
+
+      - name: Native rendering pipeline regression tests
+        run: node test_native_render_pipeline.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -331,6 +343,7 @@ jobs:
           echo "Node.js ${{ matrix.node-version }}"
           echo "All preceding offline checks passed"
           echo "Native client bridge regression tests: PASSED"
+          echo "Integrated rendering pipeline regression tests: PASSED"
           echo "Upstream socket communication verified: NO"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
