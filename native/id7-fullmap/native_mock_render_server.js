@@ -96,7 +96,16 @@ function createServer() {
             });
         });
     }
-    function disconnect() { peers.forEach(function(p,s) { s.destroy(); }); }
+    function disconnect() {
+        // Revoke mock layer ownership synchronously before closing sockets.
+        // Socket close events may arrive after server.close() completes.
+        peers.forEach(function(p,s) {
+            p.quarantine = true;
+            p.layers.clear();
+            s.destroy();
+        });
+        peers.clear();
+    }
     function quarantine() {
         peers.forEach(function(p,s) {
             p.quarantine = true;
