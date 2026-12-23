@@ -298,6 +298,22 @@ jobs:
         run: node test_native_render_session.js
 
       # =====================================
+      # NATIVE RENDER BACKEND v0.16.1
+      # =====================================
+
+      - name: Native render backend syntax
+        run: node --check native_render_backend.js
+
+      - name: Native render backend test syntax
+        run: node --check test_native_render_backend.js
+
+      - name: Load native render backend
+        run: node -e "require('./native_render_backend')"
+
+      - name: Native render backend regression tests
+        run: node test_native_render_backend.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -397,7 +413,7 @@ jobs:
       - name: Test completion summary
         run: |
           echo "======================================"
-          echo "ID7-FullMap v0.16.0"
+          echo "ID7-FullMap v0.16.1"
           echo "Node.js ${{ matrix.node-version }}"
           echo "======================================"
           echo "Foundation tests: PASSED"
@@ -415,11 +431,13 @@ jobs:
           echo "Native protocol offline tests: PASSED"
           echo "Native safety guard tests: PASSED"
           echo "Native render session tests: PASSED"
+          echo "Native render backend tests: PASSED"
           echo "======================================"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
           echo "Native watchdog hardware verified: NO"
           echo "Native session hardware verified: NO"
+          echo "Native backend hardware verified: NO"
           echo "Live navigation video verified: NO"
           echo "Live CarPlay verified: NO"
           echo "Live vehicle telemetry verified: NO"
