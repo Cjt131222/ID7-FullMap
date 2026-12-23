@@ -1,9 +1,9 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
     <html lang="en">
     <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>ID7-FullMap v0.14.1 Runtime Preview</title>
+    <title>ID7-FullMap v0.15.3 Runtime Preview</title>
 
     <style>
     :root {
@@ -358,7 +358,7 @@
         <div>
              <h1>ID7-FullMap</h1>
              <div class="subtitle">
-                 v0.14.1 · BMW 530e xDrive · Runtime Preview
+                 v0.15.3 · BMW 530e xDrive · Runtime Preview
              </div>
         </div>
 
@@ -583,6 +583,20 @@
 
         <div class="panel">
             <h2>Music simulation</h2>
+            <label for="mediaProvider">Diagnostic media provider (simulated)</label>
+            <select id="mediaProvider">
+                <option value="carplay">CarPlay</option>
+                <option value="android-auto">Android Auto</option>
+                <option value="bluetooth">Bluetooth</option>
+                <option value="usb">USB</option>
+                <option value="internal">Internal</option>
+                <option value="online">Online</option>
+                <option value="unknown">Unknown</option>
+            </select>
+            <label class="toggle">Diagnostic feed connected <input id="mediaConnected" type="checkbox" checked></label>
+            <label class="toggle">Diagnostic metadata enabled <input id="mediaMetadataEnabled" type="checkbox" checked></label>
+            <div class="subtitle">These controls test the parallel offline media session, not the displayed Music panel. The existing Album artwork preference also applies to the diagnostic session.</div>
+
 
               <div id="trackTitle">Midnight Drive</div>
               <div id="trackArtist">Night Avenue</div>
@@ -671,13 +685,20 @@
 
         <div class="panel wide">
             <h2>Runtime diagnostics</h2>
+            <h2>Parallel telemetry session</h2>
+            <pre id="signalDiagnostic">Waiting for runtime...</pre>
+            <h2>Parallel media session</h2>
+            <pre id="mediaDiagnostic">Waiting for runtime...</pre>
+            <pre id="diagnosticError"></pre>
+            <h2>Graphics pipeline</h2>
+
             <pre id="diagnostics">Waiting for runtime...</pre>
         </div>
 
     </section>
 
     <footer>
-        ID7-FullMap v0.14.1 · Offline Graphics Runtime<br>
+        ID7-FullMap v0.15.3 · Offline Graphics Runtime<br>
         Simulation only. Live telemetry, physical BC interception,
         native graphics submission and vehicle rendering are disabled.
         Factory cluster restoration has not been verified.
@@ -686,7 +707,7 @@
 
     </main>
 
-    <script src="runtime_browser.js?v=0141"></script>
+    <script src="runtime_browser.js?v=0153"></script>
     <script src="premium_display.js?v=0130"></script>
 
     <script>
@@ -1964,6 +1985,21 @@
         }
 
         function updateUI(frame, status) {
+              var supported = typeof runtime.setMediaProvider === "function" &&
+                  typeof runtime.setMediaConnected === "function" &&
+                  typeof runtime.setMediaMetadataEnabled === "function";
+              ["mediaProvider", "mediaConnected", "mediaMetadataEnabled"].forEach(function (id) {
+                  el(id).disabled = !supported;
+              });
+              if (supported) {
+                  el("mediaProvider").value = status.mediaProvider;
+                  el("mediaConnected").checked = status.mediaConnected === true;
+                  el("mediaMetadataEnabled").checked = status.mediaMetadataEnabled === true;
+              }
+              el("signalDiagnostic").textContent = status.telemetryDiagnostic == null ? "No diagnostic result" : JSON.stringify(status.telemetryDiagnostic, null, 2);
+              el("mediaDiagnostic").textContent = status.mediaDiagnostic == null ? "No diagnostic result" : JSON.stringify(status.mediaDiagnostic, null, 2);
+              el("diagnosticError").textContent = !supported ? "Updated runtime API unavailable. Reload preview." : (status.diagnosticError || "No reported diagnostic exception");
+
               var nav = status.navigation || {};
               var guard = nav.guard || {};
               var result = frame && frame.navigation || {};
@@ -2150,6 +2186,10 @@
         }
 
         function bindControls() {
+              el("mediaProvider").onchange = function () { if (runtime.setMediaProvider) runtime.setMediaProvider(this.value); };
+              el("mediaConnected").onchange = function () { if (runtime.setMediaConnected) runtime.setMediaConnected(this.checked); };
+              el("mediaMetadataEnabled").onchange = function () { if (runtime.setMediaMetadataEnabled) runtime.setMediaMetadataEnabled(this.checked); };
+
               el("navProvider").onchange = function () { runtime.setNavigationProvider(this.value); };
               el("navLayout").onchange = function () { runtime.setNavigationLayout(this.value); };
               el("navGuidance").onchange = function () { runtime.setGuidanceEnabled(this.checked); };
@@ -2417,4 +2457,7 @@
 
     </body>
     </html>
+
+
+
 
