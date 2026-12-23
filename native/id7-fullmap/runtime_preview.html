@@ -3,7 +3,7 @@
     <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>ID7-FullMap v0.13.0 Runtime Preview</title>
+    <title>ID7-FullMap v0.14.1 Runtime Preview</title>
 
     <style>
     :root {
@@ -358,7 +358,7 @@
         <div>
              <h1>ID7-FullMap</h1>
              <div class="subtitle">
-                 v0.13.0 · BMW 530e xDrive · Runtime Preview
+                 v0.14.1 · BMW 530e xDrive · Runtime Preview
              </div>
         </div>
 
@@ -425,6 +425,29 @@
     </section>
 
     <section class="controls" id="controls">
+        <div class="panel">
+            <h2>Navigation simulation</h2>
+            <label for="navProvider">Provider (simulated)</label>
+            <select id="navProvider">
+                <option value="apple-maps">Apple Maps</option>
+                <option value="waze">Waze</option>
+                <option value="google-maps">Google Maps</option>
+            </select>
+            <label for="navLayout">Map layout</label>
+            <select id="navLayout">
+                <option value="full-width">Full width</option>
+                <option value="native-map">Native size</option>
+                <option value="hidden">Hidden</option>
+            </select>
+            <label class="toggle">Route guidance <input id="navGuidance" type="checkbox" checked></label>
+            <label class="toggle">Feed connected <input id="navConnected" type="checkbox" checked></label>
+            <label class="toggle fault">Pause feed (stale) <input id="navPaused" type="checkbox"></label>
+            <label class="toggle fault">Freeze content <input id="navFrozen" type="checkbox"></label>
+            <div class="button-row"><button id="navRecover">Restore navigation feed</button></div>
+            <pre id="navStatus" aria-live="off">Waiting for runtime</pre>
+            <div class="subtitle">Illustrative map only. No live CarPlay or vehicle connection.</div>
+        </div>
+
 
         <div class="panel">
             <h2>Display configuration</h2>
@@ -654,7 +677,7 @@
     </section>
 
     <footer>
-        ID7-FullMap v0.13.0 · Offline Graphics Runtime<br>
+        ID7-FullMap v0.14.1 · Offline Graphics Runtime<br>
         Simulation only. Live telemetry, physical BC interception,
         native graphics submission and vehicle rendering are disabled.
         Factory cluster restoration has not been verified.
@@ -663,7 +686,7 @@
 
     </main>
 
-    <script src="runtime_browser.js"></script>
+    <script src="runtime_browser.js?v=0141"></script>
     <script src="premium_display.js?v=0130"></script>
 
     <script>
@@ -1121,7 +1144,8 @@
 
 
 
-              map.strokeStyle = "#419eff";
+              var provider = layer.content && layer.content.provider;
+              map.strokeStyle = provider === "waze" ? "#52d5ed" : provider === "google-maps" ? "#4285f4" : "#419eff";
               map.lineWidth = 13;
 
               route();
@@ -1719,9 +1743,8 @@
                   return;
               }
 
-              roundedRect(
-                  overlay, 710, 80, 500, 90, 12
-              );
+              var b = layer.bounds || {x:710,y:80,width:500,height:90};
+              roundedRect(overlay, b.x, b.y, b.width, b.height, 12);
 
               overlay.fillStyle =
                   "rgba(8,15,23,.95)";
@@ -1731,13 +1754,13 @@
               drawText(
                   overlay,
                   content.instruction,
-                  960, 110, 25, "#ffffff", 500
+                  b.x + b.width / 2, b.y + 30, 25, "#ffffff", 500
               );
 
               drawText(
                   overlay,
                   content.distance || "",
-                  960, 145, 19, "#a8bfd2"
+                  b.x + b.width / 2, b.y + 65, 19, "#a8bfd2"
               );
         }
 
@@ -1941,6 +1964,23 @@
         }
 
         function updateUI(frame, status) {
+              var nav = status.navigation || {};
+              var guard = nav.guard || {};
+              var result = frame && frame.navigation || {};
+              if (status.navigationProvider) el("navProvider").value = status.navigationProvider;
+              if (status.navigationLayout) el("navLayout").value = status.navigationLayout;
+              el("navGuidance").checked = status.guidanceEnabled === true;
+              el("navConnected").checked = status.navigationConnected === true;
+              el("navPaused").checked = status.faults.navigationPaused === true;
+              el("navFrozen").checked = status.faults.navigationFrozen === true;
+              var progress = result.recoveryProgress;
+              if (typeof progress !== "number") progress = guard.recoveryProgress;
+              el("navStatus").textContent = "State: " + (result.state || guard.state || "unavailable") +
+                  "\nReason: " + (result.reason || guard.reason || "none") +
+                  "\nMap: " + (frame && frame.navigationVisible ? "visible" : "hidden") +
+                  "\nGuidance: " + (frame && frame.guidanceVisible ? "visible" : "hidden") +
+                  (typeof progress === "number" ? "\nRecovery: " + Math.round(Math.max(0, Math.min(1, progress)) * 100) + "%" : "");
+
 
               var active = frame &&
                   frame.customDisplayVisible === true;
@@ -2110,6 +2150,18 @@
         }
 
         function bindControls() {
+              el("navProvider").onchange = function () { runtime.setNavigationProvider(this.value); };
+              el("navLayout").onchange = function () { runtime.setNavigationLayout(this.value); };
+              el("navGuidance").onchange = function () { runtime.setGuidanceEnabled(this.checked); };
+              el("navConnected").onchange = function () { runtime.setNavigationConnected(this.checked); };
+              el("navPaused").onchange = function () { runtime.setFault("navigationPaused", this.checked); };
+              el("navFrozen").onchange = function () { runtime.setFault("navigationFrozen", this.checked); };
+              el("navRecover").onclick = function () {
+                  runtime.setFault("navigationPaused", false);
+                  runtime.setFault("navigationFrozen", false);
+                  runtime.setNavigationConnected(true);
+              };
+
 
               el("theme").onchange = function () {
                   runtime.setTheme(Number(this.value));
@@ -2365,7 +2417,4 @@
 
     </body>
     </html>
-
-
-
 
