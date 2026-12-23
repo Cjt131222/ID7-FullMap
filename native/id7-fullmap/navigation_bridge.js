@@ -1,8 +1,9 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.14.0
+ * ID7-FullMap v0.14.1
  * Navigation Bridge Integration
+ * Navigation Preference Fix
  *
  * BMW G30 530e xDrive
  * iDrive 7
@@ -10,28 +11,22 @@
  * Offline simulation only.
  * Live CarPlay connection disabled.
  * Native vehicle rendering disabled.
+ *
+ * Module version retained for compatibility.
  */
 
 var VERSION = "0.14.0";
 
-var adapterModule =
-    require("./navigation_adapter");
-
-var layoutModule =
-    require("./navigation_layout");
-
-var guardModule =
-    require("./navigation_guard");
+var adapterModule = require("./navigation_adapter");
+var layoutModule = require("./navigation_layout");
+var guardModule = require("./navigation_guard");
 
 var CONFIG = {
     width: 1920,
     height: 720,
-
     mapWidth: 1632,
     mapHeight: 720,
-
     targetFPS: 30,
-
     maxGraphicsFrameAgeMs: 500,
 
     supportedProviders: [
@@ -41,24 +36,16 @@ var CONFIG = {
     ],
 
     independentNavigationFallback: true,
-
     preserveHealthyGauges: true,
-
     preserveMusicMetadata: true,
-
     simulationOnly: true,
-
     liveNavigationVerified: false,
-
     nativeOutputEnabled: false,
-
     vehicleOutputAllowed: false
 };
 
 function clone(value) {
-    return JSON.parse(
-        JSON.stringify(value)
-    );
+    return JSON.parse(JSON.stringify(value));
 }
 
 function finite(value) {
@@ -73,17 +60,11 @@ function getConfiguration() {
 function getDefaultPreferences() {
     return {
         theme: 0,
-
         bcMode: 0,
-
         layout: "full-width",
-
         navigationEnabled: true,
-
         guidanceEnabled: true,
-
         artworkEnabled: true,
-
         nightMode: true
     };
 }
@@ -92,28 +73,16 @@ function normalizePreferences(options) {
     options = options || {};
 
     var normalized =
-        layoutModule.normalizeOptions(
-            options
-        );
+        layoutModule.normalizeOptions(options);
 
     return {
         theme: normalized.theme,
-
         bcMode: normalized.bcMode,
-
         layout: normalized.layout,
-
-        navigationEnabled:
-            normalized.navigationEnabled,
-
-        guidanceEnabled:
-            normalized.guidanceEnabled,
-
-        artworkEnabled:
-            normalized.artworkEnabled,
-
-        nightMode:
-            normalized.nightMode
+        navigationEnabled: normalized.navigationEnabled,
+        guidanceEnabled: normalized.guidanceEnabled,
+        artworkEnabled: normalized.artworkEnabled,
+        nightMode: normalized.nightMode
     };
 }
 
@@ -125,17 +94,35 @@ function findLayer(frame, id) {
         return null;
     }
 
-    for (
-        var i = 0;
-        i < frame.layers.length;
-        i++
-    ) {
+    for (var i = 0; i < frame.layers.length; i++) {
         if (frame.layers[i].id === id) {
             return frame.layers[i];
         }
     }
 
     return null;
+}
+
+/*
+ * Both the graphics session and its map layer
+ * must permit navigation.
+ */
+
+function graphicsAllowsNavigation(frame) {
+    if (
+        !frame ||
+        frame.navigationVisible !== true
+    ) {
+        return false;
+    }
+
+    var mapLayer = findLayer(
+        frame,
+        "navigation_map"
+    );
+
+    return !!mapLayer &&
+        mapLayer.visible === true;
 }
 
 function validateGraphicsFrame(frame, now) {
@@ -147,17 +134,11 @@ function validateGraphicsFrame(frame, now) {
     }
 
     if (
-        frame.mode !==
-            "offline-graphics-session" ||
-
+        frame.mode !== "offline-graphics-session" ||
         frame.simulationOnly !== true ||
-
         frame.nativeOutputEnabled !== false ||
-
         frame.vehicleOutputAllowed !== false ||
-
         frame.customDisplayVisible !== true ||
-
         frame.gaugesVisible !== true
     ) {
         return false;
@@ -198,19 +179,14 @@ function validateGraphicsFrame(frame, now) {
 
     if (
         !Array.isArray(frame.layers) ||
-        frame.layers.length !==
-            expectedLayers.length
+        frame.layers.length !== expectedLayers.length
     ) {
         return false;
     }
 
     var visibleCount = 0;
 
-    for (
-        var i = 0;
-        i < frame.layers.length;
-        i++
-    ) {
+    for (var i = 0; i < frame.layers.length; i++) {
         var layer = frame.layers[i];
 
         if (
@@ -222,25 +198,17 @@ function validateGraphicsFrame(frame, now) {
 
         if (
             layer.simulationOnly !== true ||
-
             layer.nativeOutputEnabled !== false ||
-
             layer.vehicleOutputAllowed !== false
         ) {
             return false;
         }
 
-        if (
-            typeof layer.visible !==
-                "boolean"
-        ) {
+        if (typeof layer.visible !== "boolean") {
             return false;
         }
 
-        if (
-            layer.z !==
-                (i + 1) * 10
-        ) {
+        if (layer.z !== (i + 1) * 10) {
             return false;
         }
 
@@ -255,24 +223,20 @@ function validateGraphicsFrame(frame, now) {
         if (layer.visible) {
             if (
                 !layer.content ||
-                typeof layer.content !==
-                    "object"
+                typeof layer.content !== "object"
             ) {
                 return false;
             }
 
             visibleCount++;
 
-        } else if (
-            layer.content !== null
-        ) {
+        } else if (layer.content !== null) {
             return false;
         }
     }
 
     if (
-        visibleCount !==
-            frame.visibleLayerCount
+        visibleCount !== frame.visibleLayerCount
     ) {
         return false;
     }
@@ -293,13 +257,8 @@ function validateGraphicsFrame(frame, now) {
     var u = gauges.content.uniforms;
 
     if (
-        !layoutModule.validTheme(
-            u.u_theme
-        ) ||
-
-        !layoutModule.validBCMode(
-            u.u_bcMode
-        )
+        !layoutModule.validTheme(u.u_theme) ||
+        !layoutModule.validBCMode(u.u_bcMode)
     ) {
         return false;
     }
@@ -318,13 +277,10 @@ function formatDistance(meters) {
     var feet = meters * 3.28084;
 
     if (feet < 1000) {
-        return Math.round(
-            feet / 10
-        ) * 10 + " ft";
+        return Math.round(feet / 10) * 10 + " ft";
     }
 
-    var miles =
-        meters / 1609.344;
+    var miles = meters / 1609.344;
 
     return miles.toFixed(1) + " mi";
 }
@@ -346,57 +302,29 @@ function createNavigationContent(
 
     return {
         type: "simulation-navigation",
-
         provider: frame.provider,
-
-        providerName:
-            frame.providerName,
-
+        providerName: frame.providerName,
         contentId: frame.contentId,
-
         sequence: frame.sequence,
-
         timestamp: frame.timestamp,
-
-        routeActive:
-            frame.routeActive,
-
-        nightMode:
-            frame.nightMode,
-
-        sourceWidth:
-            frame.width,
-
-        sourceHeight:
-            frame.height,
-
-        displayBounds:
-            clone(geometry.bounds),
-
-        safeArea:
-            clone(geometry.safeArea),
-
+        routeActive: frame.routeActive,
+        nightMode: frame.nightMode,
+        sourceWidth: frame.width,
+        sourceHeight: frame.height,
+        displayBounds: clone(geometry.bounds),
+        safeArea: clone(geometry.safeArea),
         preserveAspectRatio: true,
-
         fit: "contain",
-
         pixelDataAvailable: false,
-
         liveVideoAvailable: false,
-
         simulationOnly: true,
-
         liveNavigationVerified: false,
-
         nativeOutputEnabled: false,
-
         vehicleOutputAllowed: false
     };
 }
 
-function createGuidanceContent(
-    navigation
-) {
+function createGuidanceContent(navigation) {
     if (
         !navigation ||
         navigation.guidanceVisible !== true ||
@@ -404,11 +332,6 @@ function createGuidanceContent(
     ) {
         return null;
     }
-
-    /*
-     * Use guidance from the validated frame,
-     * rather than trusting separate metadata.
-     */
 
     var guidance =
         adapterModule.normalizeGuidance(
@@ -424,27 +347,15 @@ function createGuidanceContent(
 
     return {
         type: "simulation-guidance",
-
-        instruction:
-            guidance.instruction,
-
-        roadName:
-            guidance.roadName,
-
-        distanceMeters:
-            guidance.distanceMeters,
-
+        instruction: guidance.instruction,
+        roadName: guidance.roadName,
+        distanceMeters: guidance.distanceMeters,
         distance: formatDistance(
             guidance.distanceMeters
         ),
-
-        provider:
-            navigation.frame.provider,
-
+        provider: navigation.frame.provider,
         simulationOnly: true,
-
         nativeOutputEnabled: false,
-
         vehicleOutputAllowed: false
     };
 }
@@ -455,7 +366,6 @@ function hideLayer(layer) {
     }
 
     layer.visible = false;
-
     layer.content = null;
 }
 
@@ -478,37 +388,21 @@ function createFallback(
 ) {
     return {
         version: VERSION,
-
         timestamp: now,
-
         mode: "offline-navigation-bridge",
-
         state: "graphics-fallback-required",
-
         reason: reason,
-
         width: CONFIG.width,
-
         height: CONFIG.height,
-
         layers: [],
-
         visibleLayerCount: 0,
-
         customDisplayVisible: false,
-
         gaugesVisible: false,
-
         navigationVisible: false,
-
         guidanceVisible: false,
-
         mediaVisible: false,
-
         musicMetadataVisible: false,
-
         artworkVisible: false,
-
         extendedTelemetry: null,
 
         navigation: navigation
@@ -516,21 +410,13 @@ function createFallback(
             : null,
 
         navigationLayout: null,
-
         navigationFallbackRequired: true,
-
         factoryFallbackRequired: true,
-
         factoryFallbackVerified: false,
-
         factoryFallbackExecuted: false,
-
         simulationOnly: true,
-
         liveNavigationVerified: false,
-
         nativeOutputEnabled: false,
-
         vehicleOutputAllowed: false
     };
 }
@@ -555,9 +441,7 @@ function mergeGraphicsFrame(
     }
 
     preferences =
-        normalizePreferences(
-            preferences
-        );
+        normalizePreferences(preferences);
 
     var output = clone(graphicsFrame);
 
@@ -580,15 +464,12 @@ function mergeGraphicsFrame(
         gaugeLayer.content.uniforms;
 
     /*
-     * Read the active theme and BC mode
-     * from the existing graphics frame.
+     * Preserve the active graphics theme,
+     * BC mode and artwork preference.
      */
 
-    preferences.theme =
-        uniforms.u_theme;
-
-    preferences.bcMode =
-        uniforms.u_bcMode;
+    preferences.theme = uniforms.u_theme;
+    preferences.bcMode = uniforms.u_bcMode;
 
     preferences.artworkEnabled =
         output.artworkVisible === true;
@@ -616,9 +497,17 @@ function mergeGraphicsFrame(
             ).valid === true;
     }
 
+    /*
+     * v0.14.1 preference fix:
+     *
+     * Never restore a navigation layer that
+     * the original graphics session disabled.
+     */
+
     var mapAllowed =
         navigationHealthy &&
         preferences.navigationEnabled &&
+        graphicsAllowsNavigation(graphicsFrame) &&
         preferences.layout !== "hidden";
 
     var guidanceAllowed =
@@ -628,7 +517,6 @@ function mergeGraphicsFrame(
 
     var plan = layoutModule.createLayout({
         theme: preferences.theme,
-
         bcMode: preferences.bcMode,
 
         layout: mapAllowed
@@ -652,24 +540,22 @@ function mergeGraphicsFrame(
         layoutModule.validateLayout(plan);
 
     if (!validation.valid) {
-
         plan =
             layoutModule.createFallbackLayout(
                 preferences
             );
 
         mapAllowed = false;
-
         guidanceAllowed = false;
     }
 
     /*
-     * Navigation layers are the only layers
-     * modified by this bridge.
+     * Only navigation layers are modified.
+     * Existing gauges, media, artwork and
+     * dynamic text remain unchanged.
      */
 
     hideLayer(mapLayer);
-
     hideLayer(guidanceLayer);
 
     if (
@@ -689,8 +575,7 @@ function mergeGraphicsFrame(
             mapLayer.bounds =
                 clone(plan.map.bounds);
 
-            mapLayer.content =
-                mapContent;
+            mapLayer.content = mapContent;
         }
     }
 
@@ -715,12 +600,8 @@ function mergeGraphicsFrame(
             )
         ) {
             guidanceLayer.visible = true;
-
-            guidanceLayer.bounds =
-                guidanceBounds;
-
-            guidanceLayer.content =
-                guidanceContent;
+            guidanceLayer.bounds = guidanceBounds;
+            guidanceLayer.content = guidanceContent;
         }
     }
 
@@ -741,31 +622,26 @@ function mergeGraphicsFrame(
         guidanceLayer.visible === true;
 
     output.visibleLayerCount =
-        countVisibleLayers(
-            output.layers
-        );
+        countVisibleLayers(output.layers);
 
     output.navigation =
         navigation &&
         navigation.simulationOnly === true &&
         navigation.vehicleOutputAllowed === false
+
             ? {
                 state: navigation.state,
-
                 reason: navigation.reason,
-
                 provider: navigation.provider,
-
-                providerName:
-                    navigation.providerName,
+                providerName: navigation.providerName,
 
                 recoveryProgress:
                     navigation.recoveryProgress,
 
                 simulationOnly: true,
-
                 vehicleOutputAllowed: false
             }
+
             : null;
 
     output.navigationLayout = plan;
@@ -774,17 +650,11 @@ function mergeGraphicsFrame(
         !output.navigationVisible;
 
     output.factoryFallbackRequired = true;
-
     output.factoryFallbackVerified = false;
-
     output.factoryFallbackExecuted = false;
-
     output.simulationOnly = true;
-
     output.liveNavigationVerified = false;
-
     output.nativeOutputEnabled = false;
-
     output.vehicleOutputAllowed = false;
 
     return output;
@@ -815,37 +685,25 @@ function createBridge(options) {
         );
 
     var enabled = true;
-
     var lastClock = null;
-
     var lastFrame = null;
 
     function createStatistics() {
         return {
             frames: 0,
-
             navigationFrames: 0,
-
             guidanceFrames: 0,
-
             navigationFallbackFrames: 0,
-
             graphicsFallbackFrames: 0,
-
             preservedGaugeFrames: 0,
-
             preservedMusicFrames: 0,
-
             rejectedGraphicsFrames: 0,
-
             clockErrors: 0,
-
             renderErrors: 0
         };
     }
 
-    var statistics =
-        createStatistics();
+    var statistics = createStatistics();
 
     function readClock() {
         var now;
@@ -870,7 +728,6 @@ function createBridge(options) {
             lastClock = null;
 
             adapter.reset();
-
             guard.reset();
 
             if (!enabled) {
@@ -953,11 +810,9 @@ function createBridge(options) {
 
         } else {
             if (frame.navigationVisible) {
-
                 statistics.navigationFrames++;
 
             } else {
-
                 statistics.navigationFallbackFrames++;
 
                 if (frame.gaugesVisible) {
@@ -1025,7 +880,24 @@ function createBridge(options) {
             var navigationPreferences =
                 clone(preferences);
 
-            if (!enabled) {
+            /*
+             * v0.14.1 recovery preference fix:
+             *
+             * The guard receives the effective
+             * navigation preference, including
+             * the original graphics session.
+             *
+             * This prevents recovery from
+             * continuing while navigation is
+             * disabled by the graphics session.
+             */
+
+            if (
+                !enabled ||
+                !graphicsAllowsNavigation(
+                    graphicsFrame
+                )
+            ) {
                 navigationPreferences
                     .navigationEnabled = false;
             }
@@ -1037,8 +909,7 @@ function createBridge(options) {
                     navigationPreferences
                 );
 
-            var completedAt =
-                readClock();
+            var completedAt = readClock();
 
             if (
                 completedAt === null ||
@@ -1097,11 +968,9 @@ function createBridge(options) {
         }
 
         if (
-            preferences.navigationEnabled !==
-                value
+            preferences.navigationEnabled !== value
         ) {
-            preferences.navigationEnabled =
-                value;
+            preferences.navigationEnabled = value;
 
             guard.reset();
 
@@ -1120,8 +989,7 @@ function createBridge(options) {
             return false;
         }
 
-        preferences.guidanceEnabled =
-            value;
+        preferences.guidanceEnabled = value;
 
         lastFrame = null;
 
@@ -1130,9 +998,7 @@ function createBridge(options) {
 
     function setLayout(value) {
         if (
-            !layoutModule.validLayout(
-                value
-            )
+            !layoutModule.validLayout(value)
         ) {
             return false;
         }
@@ -1176,7 +1042,6 @@ function createBridge(options) {
         enabled = value;
 
         adapter.setEnabled(value);
-
         guard.setEnabled(value);
 
         lastFrame = null;
@@ -1187,7 +1052,6 @@ function createBridge(options) {
     function getStatus() {
         return {
             version: VERSION,
-
             enabled: enabled,
 
             preferences:
@@ -1204,6 +1068,7 @@ function createBridge(options) {
 
             lastFrameVisibility:
                 lastFrame
+
                     ? {
                         customDisplayVisible:
                             lastFrame.customDisplayVisible,
@@ -1223,14 +1088,12 @@ function createBridge(options) {
                         artworkVisible:
                             lastFrame.artworkVisible
                     }
+
                     : null,
 
             simulationOnly: true,
-
             liveNavigationVerified: false,
-
             nativeOutputEnabled: false,
-
             vehicleOutputAllowed: false
         };
     }
@@ -1239,14 +1102,12 @@ function createBridge(options) {
         enabled = true;
 
         lastClock = null;
-
         lastFrame = null;
 
         preferences =
             getDefaultPreferences();
 
         adapter.reset();
-
         guard.reset();
 
         statistics =
@@ -1257,11 +1118,8 @@ function createBridge(options) {
 
     return {
         connect: connect,
-
         disconnect: disconnect,
-
         ingest: ingest,
-
         renderFrame: renderFrame,
 
         setNavigationEnabled:
@@ -1271,11 +1129,8 @@ function createBridge(options) {
             setGuidanceEnabled,
 
         setLayout: setLayout,
-
         setNightMode: setNightMode,
-
         setEnabled: setEnabled,
-
         getStatus: getStatus,
 
         getStatistics: function () {
@@ -1363,6 +1218,10 @@ if (require.main === module) {
     );
 
     console.log(
+        "Navigation preference fix: v0.14.1"
+    );
+
+    console.log(
         "Supported simulation providers:"
     );
 
@@ -1375,6 +1234,10 @@ if (require.main === module) {
                 )
             );
         }
+    );
+
+    console.log(
+        "Graphics navigation preference respected."
     );
 
     console.log(
