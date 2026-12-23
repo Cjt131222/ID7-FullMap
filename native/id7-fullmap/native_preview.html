@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport"
 content="width=device-width, initial-scale=1">
-<title>ID7-FullMap v0.8.0</title>
+<title>ID7-FullMap v0.8.3</title>
 
 <style>
 * {
@@ -19,17 +19,19 @@ body {
 }
 
 header {
-    padding: 18px;
+    padding: 16px;
     text-align: center;
 }
 
 header h1 {
     margin: 0;
     font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 1px;
 }
 
 header p {
-    color: #8fa4b8;
+    color: #91a5b8;
     font-size: 12px;
 }
 
@@ -39,15 +41,13 @@ header p {
     max-width: 1920px;
     aspect-ratio: 8 / 3;
     margin: auto;
-    background: #101820;
+    background: #080d14;
     overflow: hidden;
-    border: 1px solid #344453;
+    border: 1px solid #354453;
     border-radius: 12px;
 }
 
-#map,
-#gpu,
-#overlay {
+#map, #gpu, #overlay {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -94,7 +94,7 @@ button:active {
 #status {
     text-align: center;
     font-size: 12px;
-    color: #8fa4b8;
+    color: #91a5b8;
     padding: 12px;
 }
 
@@ -114,11 +114,12 @@ footer {
 <body>
 
 <header>
-    <h1>ID7-FullMap v0.8.0</h1>
-    <p>WebGL Native Graphics Preview</p>
+    <h1>ID7-FullMap v0.8.3</h1>
+    <p>Premium Visual Edition</p>
 </header>
 
 <div id="cluster">
+
     <canvas id="map"
         width="1920" height="720"></canvas>
 
@@ -127,6 +128,7 @@ footer {
 
     <canvas id="overlay"
         width="1920" height="720"></canvas>
+
 </div>
 
 <div class="controls">
@@ -140,15 +142,10 @@ footer {
     </select>
 
     <button id="bc">BC: Standard</button>
-
     <button id="drive">HYBRID</button>
-
     <button id="day">Day / Night</button>
-
     <button id="mapToggle">Toggle Map</button>
-
     <button id="guidance">Guidance</button>
-
     <button id="warning">Test Warning</button>
 
     <select id="accent">
@@ -160,11 +157,8 @@ footer {
     </select>
 
     <button id="previous">Previous Song</button>
-
     <button id="play">Pause / Play</button>
-
     <button id="next">Next Song</button>
-
     <button id="reset">Reset</button>
 
 </div>
@@ -258,6 +252,7 @@ function defaultState() {
 var state = defaultState();
 
 function accentColor() {
+
     if (state.accent !== "auto") {
         return state.accent;
     }
@@ -281,18 +276,21 @@ function rgb(hex) {
     ];
 }
 
-function text(value, x, y, size, color, weight) {
+function text(value,x,y,size,color,weight) {
+
     ctx.font =
         (weight || 400) + " " +
-        size + "px Arial";
+        size + "px Arial, sans-serif";
 
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = color || "#f5f8ff";
-    ctx.fillText(String(value), x, y);
+
+    ctx.fillText(String(value),x,y);
 }
 
-function fitText(value, x, y, size, maxWidth, color) {
+function fitText(value,x,y,size,maxWidth,color) {
+
     ctx.font = "400 " + size + "px Arial";
 
     var chars = Array.from(String(value));
@@ -307,9 +305,12 @@ function fitText(value, x, y, size, maxWidth, color) {
     var output = chars.join("");
 
     if (output !== String(value)) {
+
         while (
             chars.length &&
-            ctx.measureText(chars.join("") + "...").width > maxWidth
+            ctx.measureText(
+                chars.join("") + "..."
+            ).width > maxWidth
         ) {
             chars.pop();
         }
@@ -317,10 +318,11 @@ function fitText(value, x, y, size, maxWidth, color) {
         output = chars.join("") + "...";
     }
 
-    text(output, x, y, size, color);
+    text(output,x,y,size,color);
 }
 
-function roundedRect(x,y,w,h,r,color) {
+function roundedPath(x,y,w,h,r) {
+
     ctx.beginPath();
     ctx.moveTo(x+r,y);
     ctx.arcTo(x+w,y,x+w,y+h,r);
@@ -328,40 +330,70 @@ function roundedRect(x,y,w,h,r,color) {
     ctx.arcTo(x,y+h,x,y,r);
     ctx.arcTo(x,y,x+w,y,r);
     ctx.closePath();
+}
+
+function roundedRect(x,y,w,h,r,color) {
+
+    roundedPath(x,y,w,h,r);
+
     ctx.fillStyle = color;
     ctx.fill();
 }
 
-function bar(x,y,w,h,value,color) {
-    ctx.fillStyle = "#354351";
-    ctx.fillRect(x,y,w,h);
+function outlineRect(x,y,w,h,r,color,width) {
 
-    ctx.fillStyle = color;
-    ctx.fillRect(
-        x,y,
-        w*Math.max(0,Math.min(1,value)),
-        h
+    roundedPath(x,y,w,h,r);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1;
+    ctx.stroke();
+}
+
+function bar(x,y,w,h,value,color) {
+
+    value = Math.max(0,Math.min(1,value));
+
+    roundedRect(
+        x,y,w,h,h/2,"#303c49"
     );
+
+    if (value > 0) {
+
+        roundedRect(
+            x,y,w*value,h,
+            Math.min(h/2,w*value/2),
+            color
+        );
+    }
 }
 
 function formatTime(seconds) {
+
     var m = Math.floor(seconds/60);
     var s = Math.floor(seconds%60);
 
     return m + ":" + (s<10?"0":"") + s;
 }
 
-function compileShader(type, source) {
+/*
+ * GPU initialization
+ */
+
+function compileShader(type,source) {
+
     var shader = gl.createShader(type);
 
-    gl.shaderSource(shader, source);
+    gl.shaderSource(shader,source);
     gl.compileShader(shader);
 
     if (!gl.getShaderParameter(
-        shader, gl.COMPILE_STATUS
+        shader,gl.COMPILE_STATUS
     )) {
+
         var error = gl.getShaderInfoLog(shader);
+
         gl.deleteShader(shader);
+
         throw new Error(error);
     }
 
@@ -375,11 +407,12 @@ async function initializeGPU() {
     }
 
     var response = await fetch(
-        "./native_gauges.glsl",
-        {cache: "no-store"}
+        "./native_gauges.glsl?v=082",
+        {cache:"no-store"}
     );
 
     if (!response.ok) {
+
         throw new Error(
             "Unable to load shader: HTTP " +
             response.status
@@ -392,14 +425,15 @@ async function initializeGPU() {
         "gl_FragColor = protectedGauges(p);";
 
     if (source.indexOf(protectedOutput) === -1) {
+
         throw new Error(
             "Expected shader entry point missing"
         );
     }
 
     /*
-     * Browser preview only.
-     * Original shader file is not modified.
+     * Browser simulation only.
+     * Original shader remains protected.
      */
 
     source = source.replace(
@@ -419,13 +453,11 @@ async function initializeGPU() {
     ].join("\n");
 
     var vertex = compileShader(
-        gl.VERTEX_SHADER,
-        vertexSource
+        gl.VERTEX_SHADER,vertexSource
     );
 
     var fragment = compileShader(
-        gl.FRAGMENT_SHADER,
-        source
+        gl.FRAGMENT_SHADER,source
     );
 
     program = gl.createProgram();
@@ -437,6 +469,7 @@ async function initializeGPU() {
     if (!gl.getProgramParameter(
         program,gl.LINK_STATUS
     )) {
+
         throw new Error(
             gl.getProgramInfoLog(program)
         );
@@ -487,6 +520,8 @@ async function initializeGPU() {
 
     gl.viewport(0,0,W,H);
 
+    statusBox.className = "";
+
     statusBox.textContent =
         "WebGL active | Native GLSL compiled and linked";
 
@@ -534,6 +569,10 @@ function drawGPU() {
     );
 }
 
+/*
+ * Simulated navigation
+ */
+
 function road(points,width,color) {
 
     mapCtx.beginPath();
@@ -542,7 +581,8 @@ function road(points,width,color) {
         points[0][0],points[0][1]
     );
 
-    for(var i=1;i<points.length;i++) {
+    for (var i=1;i<points.length;i++) {
+
         mapCtx.lineTo(
             points[i][0],points[i][1]
         );
@@ -552,7 +592,50 @@ function road(points,width,color) {
     mapCtx.lineWidth = width;
     mapCtx.lineJoin = "round";
     mapCtx.lineCap = "round";
+
     mapCtx.stroke();
+}
+
+function drawMapShading() {
+
+    /*
+     * Shading is beneath the GPU gauges,
+     * keeping illuminated outlines crisp.
+     */
+
+    var left = mapCtx.createLinearGradient(
+        0,0,590,0
+    );
+
+    left.addColorStop(0,"rgba(3,7,12,0.98)");
+    left.addColorStop(0.35,"rgba(3,7,12,0.91)");
+    left.addColorStop(0.65,"rgba(3,7,12,0.65)");
+    left.addColorStop(1,"rgba(3,7,12,0)");
+
+    mapCtx.fillStyle = left;
+    mapCtx.fillRect(0,0,590,650);
+
+    var right = mapCtx.createLinearGradient(
+        1330,0,1920,0
+    );
+
+    right.addColorStop(0,"rgba(3,7,12,0)");
+    right.addColorStop(0.35,"rgba(3,7,12,0.65)");
+    right.addColorStop(0.65,"rgba(3,7,12,0.91)");
+    right.addColorStop(1,"rgba(3,7,12,0.98)");
+
+    mapCtx.fillStyle = right;
+    mapCtx.fillRect(1330,0,590,650);
+
+    var bottom = mapCtx.createLinearGradient(
+        0,540,0,650
+    );
+
+    bottom.addColorStop(0,"rgba(3,7,12,0)");
+    bottom.addColorStop(1,"rgba(3,7,12,0.8)");
+
+    mapCtx.fillStyle = bottom;
+    mapCtx.fillRect(0,540,W,110);
 }
 
 function drawMap() {
@@ -560,38 +643,40 @@ function drawMap() {
     mapCtx.clearRect(0,0,W,H);
 
     mapCtx.fillStyle = state.night
-        ? "#111c25"
-        : "#b9c5c9";
+        ? "#14202a"
+        : "#bac5c8";
 
     mapCtx.fillRect(0,0,W,H);
 
     if (!state.map || state.warning) {
+
         mapCtx.fillStyle = "#080d14";
         mapCtx.fillRect(0,0,W,H);
+
         return;
     }
 
     var minor = state.night
-        ? "#263642"
-        : "#e5e9e8";
+        ? "#2a3945"
+        : "#e0e5e5";
 
     var major = state.night
-        ? "#425462"
+        ? "#465766"
         : "#f6f8f7";
 
-    var offset = state.tick * 12 % 150;
+    var offset = state.tick*12%150;
 
-    for(var i=-2;i<16;i++) {
+    for (var i=-2;i<16;i++) {
 
         var x = i*150;
 
         road([
             [x-180,0],
             [x+100,650]
-        ],9,minor);
+        ],7,minor);
     }
 
-    for(var j=-1;j<8;j++) {
+    for (var j=-1;j<8;j++) {
 
         var y = j*120+offset;
 
@@ -600,15 +685,22 @@ function drawMap() {
             [650,y-50],
             [1300,y+30],
             [1920,y-10]
-        ],8,minor);
+        ],6,minor);
     }
+
+    mapCtx.fillStyle = state.night
+        ? "#203b35"
+        : "#8dbd99";
+
+    mapCtx.fillRect(1120,210,190,115);
+    mapCtx.fillRect(620,70,150,100);
 
     road([
         [0,500],
         [650,430],
         [1100,390],
         [1920,120]
-    ],25,major);
+    ],21,major);
 
     road([
         [760,720],
@@ -616,27 +708,23 @@ function drawMap() {
         [960,320],
         [1100,180],
         [1200,0]
-    ],29,major);
+    ],25,major);
 
-    mapCtx.fillStyle = state.night
-        ? "#193a36"
-        : "#8dbd99";
-
-    mapCtx.fillRect(1120,210,190,115);
-    mapCtx.fillRect(620,70,150,100);
-
-    road([
+    var route = [
         [760,720],
         [900,500],
         [960,320],
         [1100,180],
         [1400,90]
-    ],15,"#358cff");
+    ];
+
+    road(route,19,"#123b75");
+    road(route,12,"#398fff");
 
     mapCtx.font = "22px Arial";
 
     mapCtx.fillStyle = state.night
-        ? "#a1b5c5"
+        ? "#b3c3cf"
         : "#44515a";
 
     mapCtx.fillText("95th Street",730,260);
@@ -644,132 +732,263 @@ function drawMap() {
     mapCtx.fillText("Oak Lawn",850,125);
 
     mapCtx.beginPath();
+
     mapCtx.moveTo(960,335);
     mapCtx.lineTo(937,389);
     mapCtx.lineTo(960,377);
     mapCtx.lineTo(983,389);
+
     mapCtx.closePath();
 
     mapCtx.fillStyle = "#ffffff";
     mapCtx.fill();
 
-    mapCtx.strokeStyle = "#358cff";
+    mapCtx.strokeStyle = "#398fff";
     mapCtx.lineWidth = 5;
     mapCtx.stroke();
+
+    drawMapShading();
 }
 
-function drawTick(x,y,length,color) {
+/*
+ * Gauge scales
+ *
+ * Geometry matches native_gauges.glsl
+ * version 0.8.2.
+ */
+
+function scaleTick(x,y,dx,dy,length,color,width) {
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = width || 2;
 
     ctx.beginPath();
     ctx.moveTo(x,y);
-    ctx.lineTo(x+length,y);
+
+    ctx.lineTo(
+        x+dx*length,
+        y+dy*length
+    );
+
     ctx.stroke();
+}
+
+function gaugePosition(value) {
+
+    var y;
+    var x;
+    var slope;
+
+    if (state.theme===4) {
+
+        return {
+            x:55,
+            y:540-440*value,
+            nx:1,
+            ny:0
+        };
+    }
+
+    y = 580-510*value;
+
+    if (state.theme===2) {
+
+        if (y<=320) {
+
+            x = 230-175*(y-70)/250;
+            slope = -175/250;
+
+        } else {
+
+            x = 55+175*(y-320)/260;
+            slope = 175/260;
+        }
+
+    } else {
+
+        var t = (y-325)/255;
+
+        x = 55+185*t*t;
+
+        slope = 370*t/255;
+    }
+
+    var normalLength =
+        Math.sqrt(1+slope*slope);
+
+    return {
+        x:x,
+        y:y,
+        nx:1/normalLength,
+        ny:-slope/normalLength
+    };
+}
+
+function drawCircularTicks(right) {
+
+    var centerX = right ? 1685 : 235;
+    var mirror = right ? -1 : 1;
+    var maxValue = right ? 100 : 160;
+
+    for (var i=0;i<=40;i++) {
+
+        var fraction = i/40;
+
+        var angle =
+            (135+fraction*270)*Math.PI/180;
+
+        var dx = mirror*Math.cos(angle);
+        var dy = Math.sin(angle);
+
+        var major = i%5===0;
+
+        scaleTick(
+            centerX+dx*190,
+            320+dy*190,
+            -dx,-dy,
+            major?20:10,
+            major?"#e4ebf2":"#728291",
+            major?3:1.5
+        );
+
+        if (major) {
+
+            text(
+                Math.round(maxValue*fraction),
+                centerX+dx*145,
+                327+dy*145,
+                22,
+                "#c4d0dc",
+                500
+            );
+        }
+    }
 }
 
 function drawTicks(right) {
 
-    if(state.theme===1) {
+    if (state.theme===1) {
+        return;
+    }
+
+    if (state.theme===3) {
+
+        drawCircularTicks(right);
         return;
     }
 
     var mirror = right ? -1 : 1;
+    var maxValue = right ? 100 : 160;
 
-    var centerX = right ? 1685 : 235;
+    var divisions = right ? 20 : 32;
+    var majorEvery = 4;
 
-    if(state.theme===3) {
+    for (var i=0;i<=divisions;i++) {
 
-        for(var i=0;i<=40;i++) {
+        var fraction = i/divisions;
 
-            var angle =
-                (135+i*270/40)*Math.PI/180;
+        var position = gaugePosition(fraction);
 
-            var outer = 184;
-            var inner = i%5===0 ? 166 : 175;
+        var x = right
+            ? W-position.x
+            : position.x;
 
-            ctx.strokeStyle = "#b8c7d4";
-            ctx.lineWidth = i%5===0 ? 3 : 1.5;
+        var y = position.y;
 
-            ctx.beginPath();
+        var dx = position.nx*mirror;
+        var dy = position.ny;
 
-            ctx.moveTo(
-                centerX+mirror*Math.cos(angle)*inner,
-                320+Math.sin(angle)*inner
-            );
+        var major = i%majorEvery===0;
 
-            ctx.lineTo(
-                centerX+mirror*Math.cos(angle)*outer,
-                320+Math.sin(angle)*outer
-            );
-
-            ctx.stroke();
-
-            if(i%5===0) {
-
-                var label = right
-                    ? Math.round(i/40*100)
-                    : Math.round(i/40*160);
-
-                text(
-                    label,
-                    centerX+mirror*Math.cos(angle)*145,
-                    327+Math.sin(angle)*145,
-                    19,
-                    "#aab9ca"
-                );
-            }
-        }
-
-        return;
-    }
-
-    for(var j=0;j<9;j++) {
-
-        var y = state.theme===4
-            ? 100+j*55
-            : 105+j*56;
-
-        var x;
-
-        if(state.theme===4) {
-            x=70;
-        } else if(state.theme===2) {
-            x=75+145*Math.abs(y-320)/270;
-        } else {
-            x=75+145*Math.pow(
-                Math.abs(y-320)/270,2
-            );
-        }
-
-        if(right) {
-            x=W-x;
-        }
-
-        drawTick(
-            x,y,mirror*20,"#c3d0dc"
+        scaleTick(
+            x+dx*8,
+            y+dy*8,
+            dx,dy,
+            major?21:10,
+            major?"#dce5ed":"#647584",
+            major?3:1.5
         );
 
-        var value = right
-            ? Math.round(100-j*12.5)
-            : 160-j*20;
+        if (major) {
+
+            text(
+                Math.round(maxValue*fraction),
+                x+dx*54,
+                y+dy*54+7,
+                22,
+                "#c1ceda",
+                500
+            );
+        }
+    }
+}
+
+/*
+ * Premium digital readouts
+ */
+
+function drawReadouts() {
+
+    drawTicks(false);
+
+    ctx.save();
+
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 12;
+
+    text(
+        Math.round(state.speed),
+        235,330,116,
+        "#f7faff",500
+    );
+
+    ctx.restore();
+
+    text(
+        "mph",
+        235,375,26,
+        "#a5b7c7",400
+    );
+
+    if (state.bc===0) {
+
+        drawTicks(true);
+
+        ctx.save();
+
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 12;
 
         text(
-            value,
-            x+mirror*48,
-            y+7,
-            19,
-            "#aab9ca"
+            Math.round(state.power)+"%",
+            1685,330,82,
+            "#f7faff",500
+        );
+
+        ctx.restore();
+
+        text(
+            "ePOWER",
+            1685,375,25,
+            accentColor(),500
         );
     }
 }
 
+/*
+ * Simulated album artwork
+ */
+
 function drawArtwork(track) {
 
-    var x=1585;
-    var y=165;
-    var size=200;
+    var x = 1585;
+    var y = 165;
+    var size = 200;
+
+    ctx.save();
+
+    roundedPath(x,y,size,size,10);
+    ctx.clip();
 
     var gradient = ctx.createLinearGradient(
         x,y,x+size,y+size
@@ -778,12 +997,29 @@ function drawArtwork(track) {
     gradient.addColorStop(0,track.colors[0]);
     gradient.addColorStop(1,track.colors[1]);
 
-    roundedRect(x,y,size,size,8,gradient);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x,y,size,size);
 
-    ctx.strokeStyle = "rgba(255,255,255,0.5)";
-    ctx.lineWidth = 3;
+    var light = ctx.createRadialGradient(
+        x+145,y+40,0,
+        x+145,y+40,145
+    );
 
-    for(var i=0;i<6;i++) {
+    light.addColorStop(
+        0,"rgba(255,255,255,0.35)"
+    );
+
+    light.addColorStop(
+        1,"rgba(255,255,255,0)"
+    );
+
+    ctx.fillStyle = light;
+    ctx.fillRect(x,y,size,size);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.42)";
+    ctx.lineWidth = 2;
+
+    for (var i=0;i<7;i++) {
 
         ctx.beginPath();
 
@@ -798,29 +1034,58 @@ function drawArtwork(track) {
 
     text(
         track.album.toUpperCase(),
-        x+100,y+180,16,"#ffffff",600
+        x+100,y+180,16,
+        "#ffffff",600
+    );
+
+    ctx.restore();
+
+    outlineRect(
+        x,y,size,size,10,
+        "rgba(255,255,255,0.16)",1
     );
 }
 
+/*
+ * BC information panel
+ */
+
 function drawBC() {
 
-    if(state.bc===0) {
+    if (state.bc===0) {
         return;
     }
 
+    var panel = ctx.createLinearGradient(
+        1490,100,1880,610
+    );
+
+    panel.addColorStop(
+        0,"rgba(19,30,42,0.98)"
+    );
+
+    panel.addColorStop(
+        1,"rgba(5,10,17,0.98)"
+    );
+
     roundedRect(
-        1490,100,390,510,24,
-        "rgba(7,12,19,0.95)"
+        1490,100,390,510,22,panel
+    );
+
+    outlineRect(
+        1490,100,390,510,22,
+        "#344454",1.5
     );
 
     text(
         BC[state.bc].toUpperCase(),
-        1685,140,24,accentColor(),600
+        1685,140,22,
+        accentColor(),500
     );
 
-    if(state.bc===1) {
+    if (state.bc===1) {
 
-        var track=TRACKS[state.track];
+        var track = TRACKS[state.track];
 
         drawArtwork(track);
 
@@ -831,12 +1096,12 @@ function drawBC() {
 
         fitText(
             track.artist,
-            1685,436,23,340,"#aab9ca"
+            1685,436,23,340,"#b5c4d2"
         );
 
         fitText(
             track.album,
-            1685,462,19,340,"#8495a6"
+            1685,462,19,340,"#8295a7"
         );
 
         bar(
@@ -847,65 +1112,110 @@ function drawBC() {
 
         text(
             formatTime(state.elapsed),
-            1580,520,19
+            1580,520,18,"#a5b7c7"
         );
 
         text(
             formatTime(track.duration),
-            1790,520,19
+            1790,520,18,"#a5b7c7"
         );
 
-    } else if(state.bc===2) {
+        if (!state.playing) {
 
-        ctx.strokeStyle="#536779";
-        ctx.lineWidth=2;
+            text(
+                "PAUSED",
+                1685,520,15,
+                accentColor(),500
+            );
+        }
+
+    } else if (state.bc===2) {
+
+        ctx.strokeStyle = "#536779";
+        ctx.lineWidth = 2;
 
         [55,110].forEach(function(r) {
+
             ctx.beginPath();
+
             ctx.arc(
                 1685,320,r,0,Math.PI*2
             );
+
             ctx.stroke();
         });
 
+        scaleTick(
+            1575,320,1,0,220,
+            "#344454",1
+        );
+
+        scaleTick(
+            1685,210,0,1,220,
+            "#344454",1
+        );
+
         ctx.beginPath();
+
         ctx.arc(
             1685+Math.sin(state.tick)*38,
             320+Math.cos(state.tick)*25,
             10,0,Math.PI*2
         );
 
-        ctx.fillStyle=accentColor();
+        ctx.fillStyle = accentColor();
         ctx.fill();
 
         text("0.12 G",1685,480,28);
 
-    } else if(state.bc===3) {
+    } else if (state.bc===3) {
 
-        text("Trip distance",1685,235,24);
+        text(
+            "Trip distance",
+            1685,235,24,"#a5b7c7"
+        );
+
         text("23.9 mi",1685,285,44);
 
-        text("Average speed",1685,365,24);
+        text(
+            "Average speed",
+            1685,365,24,"#a5b7c7"
+        );
+
         text("39 mph",1685,415,44);
 
-    } else if(state.bc===4) {
+    } else if (state.bc===4) {
 
-        text("Average consumption",1685,240,24);
+        text(
+            "Average consumption",
+            1685,240,24,"#a5b7c7"
+        );
+
         text("42.6 MPG",1685,305,42);
 
-        text("Electric driving",1685,390,24);
+        text(
+            "Electric driving",
+            1685,390,24,"#a5b7c7"
+        );
+
         text("64%",1685,450,42);
 
-    } else if(state.bc===5) {
+    } else if (state.bc===5) {
 
-        text("Electric power",1685,240,24);
+        text(
+            "Electric power",
+            1685,240,24,"#a5b7c7"
+        );
 
         text(
             Math.round(state.power*1.1)+" kW",
             1685,300,48,accentColor()
         );
 
-        text("Power demand",1685,390,24);
+        text(
+            "Power demand",
+            1685,390,24,"#a5b7c7"
+        );
 
         text(
             Math.round(state.power)+"%",
@@ -913,9 +1223,13 @@ function drawBC() {
         );
     }
 
+    ctx.fillStyle = "#344454";
+    ctx.fillRect(1535,540,300,1);
+
     text(
         Math.round(state.power)+"% ePOWER",
-        1685,566,22,accentColor()
+        1685,566,21,
+        accentColor(),500
     );
 
     bar(
@@ -925,43 +1239,79 @@ function drawBC() {
     );
 }
 
+/*
+ * Premium lower status bar
+ */
+
 function drawBottom() {
 
-    ctx.fillStyle="#080d14";
+    var gradient = ctx.createLinearGradient(
+        0,650,0,720
+    );
+
+    gradient.addColorStop(0,"#111b26");
+    gradient.addColorStop(1,"#05090e");
+
+    ctx.fillStyle = gradient;
     ctx.fillRect(0,650,W,70);
 
-    ctx.fillStyle="#344453";
+    ctx.fillStyle = "#344454";
     ctx.fillRect(0,650,W,1);
 
-    text("FUEL RANGE",180,676,17,"#8fa4b8");
-    text("312 mi",180,703,25);
-
-    bar(
-        280,682,135,6,
-        state.fuel/100,
-        "#aab9ca"
+    text(
+        "FUEL RANGE",
+        180,676,16,"#91a5b8"
     );
-
-    text("7:16 PM",550,693,26);
 
     text(
-        "D   "+state.drive,
-        960,695,30,accentColor(),500
+        "312 mi",
+        180,704,26,"#f5f8ff",500
     );
 
-    text("ELECTRIC RANGE",1300,676,17,"#8fa4b8");
-    text("28 mi",1300,703,25);
+    bar(
+        280,682,135,5,
+        state.fuel/100,
+        "#c3d0dc"
+    );
 
-    ctx.strokeStyle="#55e6d1";
-    ctx.lineWidth=2;
-    ctx.strokeRect(1500,677,65,24);
+    text(
+        "7:16 PM",
+        550,695,26
+    );
 
-    ctx.fillStyle="#55e6d1";
+    text(
+        "D",
+        875,697,34,"#ffffff",500
+    );
+
+    text(
+        state.drive,
+        1000,695,25,
+        accentColor(),500
+    );
+
+    text(
+        "ELECTRIC RANGE",
+        1300,676,16,"#91a5b8"
+    );
+
+    text(
+        "28 mi",
+        1300,704,26,"#f5f8ff",500
+    );
+
+    outlineRect(
+        1500,677,65,24,3,
+        "#55e6d1",2
+    );
+
+    ctx.fillStyle = "#55e6d1";
     ctx.fillRect(1567,684,5,10);
 
-    ctx.fillRect(
+    roundedRect(
         1504,681,
-        57*state.battery/100,16
+        57*state.battery/100,
+        16,1,"#55e6d1"
     );
 
     text(
@@ -969,114 +1319,119 @@ function drawBottom() {
         1630,697,25
     );
 
-    text("52 F",1800,697,25);
+    text(
+        "52\u00b0F",
+        1800,697,25
+    );
+}
+
+/*
+ * Guidance and warning simulation
+ */
+
+function drawGuidance() {
+
+    if (!state.guidance || state.warning) {
+        return;
+    }
+
+    roundedRect(
+        720,30,480,100,18,
+        "rgba(7,12,19,0.96)"
+    );
+
+    outlineRect(
+        720,30,480,100,18,
+        "#344454",1.5
+    );
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(775,105);
+    ctx.lineTo(775,65);
+    ctx.lineTo(815,65);
+
+    ctx.moveTo(800,50);
+    ctx.lineTo(815,65);
+    ctx.lineTo(800,80);
+
+    ctx.stroke();
+
+    text(
+        "TURN RIGHT",
+        1000,72,27,"#ffffff",600
+    );
+
+    text(
+        "500 ft",
+        1000,109,25,
+        accentColor()
+    );
+}
+
+function drawWarning() {
+
+    if (!state.warning) {
+        return;
+    }
+
+    roundedRect(
+        570,260,780,140,18,
+        "#302619"
+    );
+
+    outlineRect(
+        570,260,780,140,18,
+        "#ffb34b",2
+    );
+
+    text(
+        "SIMULATED WARNING",
+        960,315,34,
+        "#ffb34b",600
+    );
+
+    text(
+        "Factory display fallback required",
+        960,360,24,"#ffffff"
+    );
 }
 
 function drawOverlay() {
 
     ctx.clearRect(0,0,W,H);
 
-    if(state.theme===0 ||
-       state.theme===2 ||
-       state.theme===4) {
-
-        var left=ctx.createLinearGradient(
-            0,0,500,0
-        );
-
-        left.addColorStop(0,"rgba(0,0,0,0.35)");
-        left.addColorStop(1,"rgba(0,0,0,0)");
-
-        ctx.fillStyle=left;
-        ctx.fillRect(0,0,500,650);
-
-        var right=ctx.createLinearGradient(
-            1420,0,1920,0
-        );
-
-        right.addColorStop(0,"rgba(0,0,0,0)");
-        right.addColorStop(1,"rgba(0,0,0,0.35)");
-
-        ctx.fillStyle=right;
-        ctx.fillRect(1420,0,500,650);
-    }
-
-    drawTicks(false);
-
-    text(
-        Math.round(state.speed),
-        235,330,112,"#ffffff",500
-    );
-
-    text("mph",235,378,28,"#aab9ca");
-
-    if(state.bc===0) {
-
-        drawTicks(true);
-
-        text(
-            Math.round(state.power)+"%",
-            1685,330,80,"#ffffff",500
-        );
-
-        text(
-            "ePOWER",
-            1685,375,27,accentColor()
-        );
-    }
-
+    drawReadouts();
     drawBC();
     drawBottom();
-
-    if(state.guidance && !state.warning) {
-
-        roundedRect(
-            720,30,480,100,18,
-            "rgba(7,12,19,0.94)"
-        );
-
-        text(
-            "TURN RIGHT",
-            960,72,29,"#ffffff",600
-        );
-
-        text(
-            "500 ft",
-            960,109,25,accentColor()
-        );
-    }
-
-    if(state.warning) {
-
-        roundedRect(
-            570,260,780,140,18,
-            "#302619"
-        );
-
-        text(
-            "SIMULATED WARNING",
-            960,315,34,"#ffb34b",600
-        );
-
-        text(
-            "Factory display fallback required",
-            960,360,24,"#ffffff"
-        );
-    }
+    drawGuidance();
+    drawWarning();
 
     text(
         "SIMULATION",
-        960,635,15,"#aab9ca"
+        960,635,15,
+        "#a5b7c7",500
     );
 }
+
+/*
+ * Controls
+ */
 
 function nextTrack(direction) {
 
     state.track = (
-        state.track+direction+TRACKS.length
+        state.track+
+        direction+
+        TRACKS.length
     ) % TRACKS.length;
 
-    state.elapsed=0;
+    state.elapsed = 0;
 }
 
 function updateButtons() {
@@ -1092,33 +1447,55 @@ function updateButtons() {
 
     document.getElementById("drive").textContent =
         state.drive;
+
+    document.getElementById("day").textContent =
+        state.night?"Night Mode":"Day Mode";
+
+    document.getElementById("mapToggle").textContent =
+        state.map?"Map: On":"Map: Off";
+
+    document.getElementById("guidance").textContent =
+        state.guidance?"Guidance: On":"Guidance";
+
+    document.getElementById("warning").textContent =
+        state.warning?"Clear Warning":"Test Warning";
+
+    document.getElementById("play").textContent =
+        state.playing?"Pause":"Play";
 }
 
 document.getElementById("theme").onchange =
 function() {
-    state.theme=Number(this.value);
+
+    state.theme = Number(this.value);
 };
 
 document.getElementById("accent").onchange =
 function() {
-    state.accent=this.value;
+
+    state.accent = this.value;
 };
 
 document.getElementById("bc").onclick =
 function() {
-    state.bc=(state.bc+1)%BC.length;
+
+    state.bc = (state.bc+1)%BC.length;
+
     updateButtons();
 };
 
 document.getElementById("drive").onclick =
 function() {
 
-    var modes=[
-        "HYBRID","ELECTRIC","SPORT"
+    var modes = [
+        "HYBRID",
+        "ELECTRIC",
+        "SPORT"
     ];
 
-    state.drive=modes[
-        (modes.indexOf(state.drive)+1)%modes.length
+    state.drive = modes[
+        (modes.indexOf(state.drive)+1)
+        %modes.length
     ];
 
     updateButtons();
@@ -1126,71 +1503,123 @@ function() {
 
 document.getElementById("day").onclick =
 function() {
-    state.night=!state.night;
+
+    state.night = !state.night;
+
+    updateButtons();
 };
 
 document.getElementById("mapToggle").onclick =
 function() {
-    state.map=!state.map;
+
+    state.map = !state.map;
+
+    updateButtons();
 };
 
 document.getElementById("guidance").onclick =
 function() {
-    state.guidance=!state.guidance;
+
+    state.guidance = !state.guidance;
+
+    updateButtons();
 };
 
 document.getElementById("warning").onclick =
 function() {
-    state.warning=!state.warning;
+
+    state.warning = !state.warning;
+
+    updateButtons();
 };
 
 document.getElementById("previous").onclick =
 function() {
+
     nextTrack(-1);
 };
 
 document.getElementById("next").onclick =
 function() {
+
     nextTrack(1);
 };
 
 document.getElementById("play").onclick =
 function() {
-    state.playing=!state.playing;
+
+    state.playing = !state.playing;
+
+    updateButtons();
 };
 
 document.getElementById("reset").onclick =
 function() {
-    state=defaultState();
+
+    state = defaultState();
+
     updateButtons();
 };
 
-var lastTime=0;
+/*
+ * Animation loop
+ */
+
+var lastTime = 0;
+var lastDraw = 0;
+var running = false;
 
 function animate(now) {
 
-    var delta=lastTime
+    if (!running) {
+        return;
+    }
+
+    requestAnimationFrame(animate);
+
+    /*
+     * Limit rendering to approximately
+     * 30 FPS to reduce browser GPU load.
+     */
+
+    if (lastDraw && now-lastDraw<32) {
+        return;
+    }
+
+    lastDraw = now;
+
+    var delta = lastTime
         ? Math.min((now-lastTime)/1000,0.1)
         : 0;
 
-    lastTime=now;
+    lastTime = now;
 
-    state.tick+=delta*0.7;
+    state.tick += delta*0.45;
 
-    state.speed=
+    var targetSpeed =
         54+25*Math.sin(state.tick);
 
-    state.power=
+    var targetPower =
         42+28*Math.sin(state.tick+0.8);
 
-    if(state.playing) {
+    var smoothing =
+        1-Math.exp(-delta*5);
 
-        state.elapsed+=delta;
+    state.speed +=
+        (targetSpeed-state.speed)*smoothing;
 
-        if(
-            state.elapsed>=
+    state.power +=
+        (targetPower-state.power)*smoothing;
+
+    if (state.playing) {
+
+        state.elapsed += delta;
+
+        if (
+            state.elapsed >=
             TRACKS[state.track].duration
         ) {
+
             nextTrack(1);
         }
     }
@@ -1198,6 +1627,18 @@ function animate(now) {
     drawMap();
     drawGPU();
     drawOverlay();
+}
+
+function startAnimation() {
+
+    if (running) {
+        return;
+    }
+
+    running = true;
+
+    lastTime = 0;
+    lastDraw = 0;
 
     requestAnimationFrame(animate);
 }
@@ -1207,13 +1648,14 @@ gpuCanvas.addEventListener(
     function(event) {
 
         event.preventDefault();
-        program=null;
+
+        program = null;
 
         statusBox.textContent =
             "WebGL context lost";
 
-        statusBox.className="error";
-        statusBox.style.color="";
+        statusBox.className = "error";
+        statusBox.style.color = "";
     }
 );
 
@@ -1221,14 +1663,16 @@ gpuCanvas.addEventListener(
     "webglcontextrestored",
     function() {
 
-        initializeGPU().catch(showError);
+        initializeGPU()
+            .then(startAnimation)
+            .catch(showError);
     }
 );
 
 function showError(error) {
 
-    statusBox.className="error";
-    statusBox.style.color="";
+    statusBox.className = "error";
+    statusBox.style.color = "";
 
     statusBox.textContent =
         "GPU initialization failed: "+
@@ -1240,9 +1684,7 @@ function showError(error) {
 updateButtons();
 
 initializeGPU()
-    .then(function() {
-        requestAnimationFrame(animate);
-    })
+    .then(startAnimation)
     .catch(showError);
 
 </script>
