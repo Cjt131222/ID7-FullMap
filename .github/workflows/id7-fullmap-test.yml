@@ -5,15 +5,15 @@ on:
     branches:
       - Fullscreen-dev
     paths:
-      - 'native/id7-fullmap/**'
-      - '.github/workflows/id7-fullmap-test.yml'
+      - "native/id7-fullmap/**"
+      - ".github/workflows/id7-fullmap-test.yml"
 
   pull_request:
     branches:
       - Fullscreen-dev
     paths:
-      - 'native/id7-fullmap/**'
-      - '.github/workflows/id7-fullmap-test.yml'
+      - "native/id7-fullmap/**"
+      - ".github/workflows/id7-fullmap-test.yml"
 
   workflow_dispatch:
 
@@ -30,8 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         node-version:
-          - '8.16.2'
-          - '22'
+          - "8.16.2"
+          - "22"
 
     defaults:
       run:
@@ -46,282 +46,317 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Verify Node.js version
-        run: node --version
+      - name: Display environment
+        run: |
+          node --version
+          npm --version
 
-      # Fullscreen foundation
+      # =====================================
+      # FULLMAP FOUNDATION
+      # =====================================
 
-      - name: Validate fullscreen layout
+      - name: FullMap foundation
         run: node fullmap.js
 
-      - name: Validate fullscreen mask
+      - name: FullMap mask tests
         run: node test_mask.js
 
-      - name: Validate adaptive mask and fallback
+      - name: FullMap mask validation
         run: node fullmap-mask.js
 
-      # Native graphics foundation
+      # =====================================
+      # NATIVE GRAPHICS FOUNDATION
+      # =====================================
 
-      - name: Validate native gauge themes
+      - name: Native themes
         run: node native_themes.js
 
-      - name: Validate native fonts
+      - name: Native fonts
         run: node native_fonts.js
 
-      - name: Validate native renderer
+      - name: Native renderer
         run: node native_renderer.js
 
-      - name: Run native foundation tests
+      - name: Native integration tests
         run: node test_native.js
 
-      # Vehicle data foundation
+      # =====================================
+      # VEHICLE DATA FOUNDATION
+      # =====================================
 
-      - name: Validate vehicle signals
+      - name: Vehicle signals
         run: node vehicle_signals.js
 
-      - name: Validate BMW 530e vehicle profile
+      - name: Vehicle profile
         run: node vehicle_profile.js
 
-      - name: Validate media and artwork
+      - name: Media signals
         run: node media_signals.js
 
-      - name: Validate vehicle safety guard
+      - name: Vehicle safety guard
         run: node vehicle_guard.js
 
-      - name: Run vehicle integration tests
+      - name: Vehicle integration tests
         run: node test_vehicle.js
 
-      # Vehicle and media adapters
+      # =====================================
+      # VEHICLE ADAPTER FOUNDATION
+      # =====================================
 
-      - name: Validate vehicle adapter
+      - name: Vehicle adapter
         run: node vehicle_adapter.js
 
-      - name: Validate BC adapter
+      - name: BC adapter
         run: node bc_adapter.js
 
-      - name: Validate media adapter
+      - name: Media adapter
         run: node media_adapter.js
 
-      - name: Validate renderer adapter
+      - name: Renderer adapter
         run: node renderer_adapter.js
 
-      - name: Run adapter regression tests
+      - name: Adapter integration tests
         run: node test_adapters.js
 
-      # Graphics integration
+      # =====================================
+      # GRAPHICS RUNTIME INTEGRATION
+      # =====================================
 
-      - name: Validate graphics bridge
+      - name: Graphics bridge
         run: node graphics_bridge.js
 
-      - name: Validate graphics layers
+      - name: Graphics layers
         run: node graphics_layers.js
 
-      - name: Validate graphics session
+      - name: Graphics session
         run: node graphics_session.js
 
-      - name: Run graphics regression tests
+      - name: Graphics integration tests
         run: node test_graphics.js
 
-      # Premium browser runtime
+      # =====================================
+      # PREMIUM DISPLAY
+      # =====================================
 
-      - name: Validate premium display syntax
+      - name: Premium display syntax
         run: node --check premium_display.js
 
-      - name: Validate browser runtime syntax
+      - name: Browser runtime syntax
         run: node --check runtime_browser.js
 
-      # Navigation integration
+      # =====================================
+      # NAVIGATION FOUNDATION v0.14.0
+      # =====================================
 
-      - name: Validate navigation adapter
+      - name: Navigation adapter
         run: node navigation_adapter.js
 
-      - name: Validate navigation layout
+      - name: Navigation layout
         run: node navigation_layout.js
 
-      - name: Validate navigation guard
+      - name: Navigation guard
         run: node navigation_guard.js
 
-      - name: Validate navigation bridge
+      - name: Navigation bridge
         run: node navigation_bridge.js
 
-      - name: Run navigation regression tests
+      - name: Navigation integration tests
         run: node test_navigation.js
 
-      - name: Validate navigation runtime test syntax
+      # =====================================
+      # NAVIGATION RUNTIME v0.14.1
+      # =====================================
+
+      - name: Navigation runtime syntax
         run: node --check test_navigation_runtime.js
 
-      - name: Run navigation runtime tests
+      - name: Navigation runtime integration tests
         run: node test_navigation_runtime.js
 
-      - name: Validate navigation preferences test syntax
+      # =====================================
+      # NAVIGATION PREFERENCE REGRESSION
+      # =====================================
+
+      - name: Navigation preference syntax
         run: node --check test_navigation_preferences.js
 
-      - name: Run navigation preferences tests
+      - name: Navigation preference regression tests
         run: node test_navigation_preferences.js
 
-      # v0.15.1 telemetry integration
+      # =====================================
+      # LIVE SIGNAL FOUNDATION v0.15.1
+      # =====================================
 
-      - name: Validate live signal adapter syntax
+      - name: Live signal adapter syntax
         run: node --check live_signal_adapter.js
 
-      - name: Validate live signal mapping syntax
+      - name: Live signal mapping syntax
         run: node --check live_signal_mapping.js
 
-      - name: Validate live signal session syntax
+      - name: Live signal session syntax
         run: node --check live_signal_session.js
 
-      - name: Validate live signal test syntax
+      - name: Live signal test syntax
         run: node --check test_live_signals.js
 
-      - name: Load live telemetry modules
-        run: |
-          node -e "require('./live_signal_adapter')"
-          node -e "require('./live_signal_mapping')"
-          node -e "require('./live_signal_session')"
+      - name: Load live signal adapter
+        run: node -e "require('./live_signal_adapter')"
 
-      - name: Run live signal regression tests
+      - name: Load live signal mapping
+        run: node -e "require('./live_signal_mapping')"
+
+      - name: Load live signal session
+        run: node -e "require('./live_signal_session')"
+
+      - name: Live signal regression tests
         run: node test_live_signals.js
 
-      # GLSL shader validation
+      # =====================================
+      # LIVE MEDIA FOUNDATION v0.15.2
+      # =====================================
 
-      - name: Install GLSL shader compiler
+      - name: Live media mapping syntax
+        run: node --check live_media_mapping.js
+
+      - name: Live media session syntax
+        run: node --check live_media_session.js
+
+      - name: Live media test syntax
+        run: node --check test_live_media.js
+
+      - name: Load live media mapping
+        run: node -e "require('./live_media_mapping')"
+
+      - name: Load live media session
+        run: node -e "require('./live_media_session')"
+
+      - name: Live media regression tests
+        run: node test_live_media.js
+
+      # =====================================
+      # GLSL SHADER VALIDATION
+      # =====================================
+
+      - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
           sudo apt-get update
           sudo apt-get install -y glslang-tools
           glslangValidator --version
 
-      - name: Prepare mask shaders
+      # =====================================
+      # PROTECTED FULLMAP MASK
+      # =====================================
+
+      - name: Validate protected FullMap shader
         if: matrix.node-version == '22'
         run: |
-          mkdir -p /tmp/id7-fullmap
-
           {
-            echo '#version 100'
+            printf '#version 100\n'
+            printf 'precision mediump float;\n'
+
             cat fullmap_mask.glsl
+            printf '\n'
+            printf 'void main() {\n'
+            printf '    vec2 uv = gl_FragCoord.xy / vec2(1920.0, 720.0);\n'
+            printf '    float alpha = fullmapMask(uv);\n'
+            printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
+            printf '}\n'
 
-            cat <<'EOF'
+          } > /tmp/fullmap-protected.frag
 
-          void main()
+          glslangValidator -S frag \
+            /tmp/fullmap-protected.frag
+
+      # =====================================
+      # PREVIEW FULLMAP MASK
+      # =====================================
+
+      - name: Validate preview FullMap shader
+        if: matrix.node-version == '22'
+        run: |
           {
-              vec2 p = gl_FragCoord.xy /
-                  vec2(1920.0, 720.0);
+            printf '#version 100\n'
+            printf 'precision mediump float;\n'
 
-              float alpha = previewMask(p);
-
-              gl_FragColor =
-                  vec4(1.0, 1.0, 1.0, alpha);
-          }
-          EOF
-          } > /tmp/id7-fullmap/preview.frag
-
-          {
-            echo '#version 100'
             cat fullmap_mask.glsl
+            printf '\n'
+            printf 'void main() {\n'
+            printf '    vec2 uv = gl_FragCoord.xy / vec2(1920.0, 720.0);\n'
+            printf '    float alpha = previewMask(uv);\n'
+            printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
+            printf '}\n'
 
-            cat <<'EOF'
+          } > /tmp/fullmap-preview.frag
 
-          void main()
-          {
-              vec2 p = gl_FragCoord.xy /
-                  vec2(1920.0, 720.0);
-
-              float alpha = fullmapMask(p);
-
-              gl_FragColor =
-                  vec4(1.0, 1.0, 1.0, alpha);
-          }
-          EOF
-          } > /tmp/id7-fullmap/production.frag
-
-      - name: Compile preview mask shader
-        if: matrix.node-version == '22'
-        run: |
           glslangValidator -S frag \
-            /tmp/id7-fullmap/preview.frag
+            /tmp/fullmap-preview.frag
 
-          echo "PASS: Preview mask shader"
+      # =====================================
+      # PROTECTED NATIVE GAUGES
+      # =====================================
 
-      - name: Compile protected mask shader
-        if: matrix.node-version == '22'
-        run: |
-          glslangValidator -S frag \
-            /tmp/id7-fullmap/production.frag
-
-          echo "PASS: Protected mask shader"
-
-      - name: Prepare native gauge shaders
+      - name: Validate protected native gauges
         if: matrix.node-version == '22'
         run: |
           {
-            echo '#version 100'
+            printf '#version 100\n'
             cat native_gauges.glsl
-          } > /tmp/id7-fullmap/native-protected.frag
+          } > /tmp/native-gauges-protected.frag
 
-          sed \
-            's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
-            /tmp/id7-fullmap/native-protected.frag \
-            > /tmp/id7-fullmap/native-preview.frag
+          glslangValidator -S frag \
+            /tmp/native-gauges-protected.frag
+
+      # =====================================
+      # PREVIEW NATIVE GAUGES
+      # =====================================
+
+      - name: Validate preview native gauges
+        if: matrix.node-version == '22'
+        run: |
+          {
+            printf '#version 100\n'
+
+            sed \
+              's/gl_FragColor = protectedGauges(p);/gl_FragColor = previewGauges(p);/' \
+              native_gauges.glsl
+
+          } > /tmp/native-gauges-preview.frag
 
           grep -F \
             'gl_FragColor = previewGauges(p);' \
-            /tmp/id7-fullmap/native-preview.frag
+            /tmp/native-gauges-preview.frag
 
-      - name: Compile native preview gauge shader
-        if: matrix.node-version == '22'
-        run: |
           glslangValidator -S frag \
-            /tmp/id7-fullmap/native-preview.frag
+            /tmp/native-gauges-preview.frag
 
-          echo "PASS: Native preview gauge shader"
+      # =====================================
+      # FINAL SUMMARY
+      # =====================================
 
-      - name: Compile protected native gauge shader
-        if: matrix.node-version == '22'
+      - name: Test completion summary
         run: |
-          glslangValidator -S frag \
-            /tmp/id7-fullmap/native-protected.frag
-
-          echo "PASS: Protected native gauge shader"
-
-      # Final validation
-
-      - name: Final validation summary
-        run: |
-          echo "========================================"
-          echo "ID7-FullMap v0.15.1"
-          echo "Telemetry Continuity Integration"
-          echo "========================================"
-          echo "Node.js: $(node --version)"
-          echo "PASS: Fullscreen foundation"
-          echo "PASS: Native graphics foundation"
-          echo "PASS: Vehicle data foundation"
-          echo "PASS: Vehicle and media adapters"
-          echo "PASS: Graphics integration"
-          echo "PASS: Browser runtime syntax"
-          echo "PASS: Navigation integration"
-          echo "PASS: Navigation preferences"
-          echo "PASS: Live signal adapter"
-          echo "PASS: Live signal mapping"
-          echo "PASS: Live signal session"
-          echo "PASS: Telemetry regression tests"
-
-          if [ "${{ matrix.node-version }}" = "22" ]; then
-            echo "PASS: GLSL shader compilation"
-          else
-            echo "GLSL validation: Node.js 22 job"
-          fi
-
-          echo "========================================"
-          echo "Gauge themes: 5"
-          echo "BC modes: 6"
-          echo "Navigation providers: 3"
-          echo "Standardized telemetry signals: 24"
-          echo "Required telemetry signals: 5"
-          echo "Telemetry recovery: 3000 ms"
-          echo "Live telemetry: DISABLED"
-          echo "Vehicle connection: DISABLED"
-          echo "Vehicle rendering: DISABLED"
-          echo "BMW signal mapping: UNVERIFIED"
-          echo "Factory fallback: UNVERIFIED"
-          echo "RESULT: PASS"
-          echo "========================================"
+          echo "======================================"
+          echo "ID7-FullMap v0.15.2"
+          echo "Node.js ${{ matrix.node-version }}"
+          echo "======================================"
+          echo "Foundation tests: PASSED"
+          echo "Native graphics tests: PASSED"
+          echo "Vehicle data tests: PASSED"
+          echo "Adapter tests: PASSED"
+          echo "Graphics runtime tests: PASSED"
+          echo "Navigation fixture tests: PASSED"
+          echo "Navigation runtime tests: PASSED"
+          echo "Navigation preference tests: PASSED"
+          echo "Live signal regression tests: PASSED"
+          echo "Live media regression tests: PASSED"
+          echo "======================================"
+          echo "Simulation only: YES"
+          echo "Live navigation video verified: NO"
+          echo "Live CarPlay verified: NO"
+          echo "Live vehicle telemetry verified: NO"
+          echo "Live media verified: NO"
+          echo "Playback commands enabled: NO"
+          echo "Native vehicle output enabled: NO"
+          echo "Factory fallback verified: NO"
+          echo "======================================"
