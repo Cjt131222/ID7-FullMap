@@ -282,6 +282,22 @@ jobs:
         run: node test_native_safety_guard.js
 
       # =====================================
+      # NATIVE RENDER SESSION v0.16.0
+      # =====================================
+
+      - name: Native render session syntax
+        run: node --check native_render_session.js
+
+      - name: Native render session test syntax
+        run: node --check test_native_render_session.js
+
+      - name: Load native render session
+        run: node -e "require('./native_render_session')"
+
+      - name: Native render session regression tests
+        run: node test_native_render_session.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -398,10 +414,12 @@ jobs:
           echo "Native render adapter tests: PASSED"
           echo "Native protocol offline tests: PASSED"
           echo "Native safety guard tests: PASSED"
+          echo "Native render session tests: PASSED"
           echo "======================================"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
           echo "Native watchdog hardware verified: NO"
+          echo "Native session hardware verified: NO"
           echo "Live navigation video verified: NO"
           echo "Live CarPlay verified: NO"
           echo "Live vehicle telemetry verified: NO"
