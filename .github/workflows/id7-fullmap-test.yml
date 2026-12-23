@@ -452,6 +452,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_graphics_bridge.js
 
+      - name: Check BMW telemetry session syntax
+        run: node --check native_bmw_telemetry_session.js
+
+      - name: Check BMW telemetry session test syntax
+        run: node --check test_native_bmw_telemetry_session.js
+
+      - name: Import BMW telemetry session
+        run: node -e "require('./native_bmw_telemetry_session')"
+
+      - name: BMW telemetry session regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_telemetry_session.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.16.2"
@@ -460,6 +473,8 @@ jobs:
           echo "BMW subscription adapter regression tests: PASSED"
           echo "BMW telemetry pipeline regression tests: PASSED"
           echo "BMW display bridge regression tests: PASSED"
+          echo "BMW graphics bridge regression tests: PASSED"
+          echo "BMW telemetry session regression tests: PASSED"
           echo "Node.js ${{ matrix.node-version }}"
           echo "All preceding offline checks passed"
           echo "Native client bridge regression tests: PASSED"
