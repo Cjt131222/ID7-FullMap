@@ -1,5 +1,5 @@
 /*
- * ID7-FullMap v0.7.0
+ * ID7-FullMap v0.7.1
  * Native Gauge Shader Foundation
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -136,18 +136,18 @@ vec4 drawCurved(
         outline
     );
 
-    float active =
+    float activeMask =
         step(1.0 - value, y);
 
     result = paint(
         result,
         accent,
-        outline * active
+        outline * activeMask
     );
 
     float glow =
         exp(-distanceValue * 0.12)
-        * active
+        * activeMask
         * visibleRange
         * 0.22;
 
@@ -196,7 +196,7 @@ vec4 drawMinimal(
 
     if (value > 0.0) {
 
-        float active = segmentDistance(
+        float activeDistance = segmentDistance(
             p,
             vec2(85.0, 407.0),
             vec2(
@@ -208,7 +208,7 @@ vec4 drawMinimal(
         result = paint(
             result,
             accent,
-            strokeMask(active, 4.0)
+            strokeMask(activeDistance, 4.0)
         );
     }
 
@@ -258,7 +258,7 @@ vec4 drawAngular(
         outline
     );
 
-    float active = step(
+    float activeMask = step(
         580.0 - 510.0 * value,
         p.y
     );
@@ -266,7 +266,7 @@ vec4 drawAngular(
     result = paint(
         result,
         accent,
-        outline * active
+        outline * activeMask
     );
 
     return result;
@@ -320,7 +320,7 @@ vec4 drawCircular(
         arcMask
     );
 
-    float active = step(
+    float activeMask = step(
         relativeAngle,
         270.0 * value
     );
@@ -328,7 +328,7 @@ vec4 drawCircular(
     result = paint(
         result,
         accent,
-        arcMask * active
+        arcMask * activeMask
     );
 
     float needleAngle =
@@ -376,7 +376,7 @@ vec4 drawVertical(
 
     if (value > 0.0) {
 
-        float active = segmentDistance(
+        float activeDistance = segmentDistance(
             p,
             vec2(55.0, 540.0),
             vec2(
@@ -388,7 +388,7 @@ vec4 drawVertical(
         result = paint(
             result,
             accent,
-            strokeMask(active, 9.0)
+            strokeMask(activeDistance, 9.0)
         );
     }
 
