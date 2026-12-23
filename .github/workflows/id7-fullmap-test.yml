@@ -318,6 +318,18 @@ jobs:
         timeout-minutes: 2
         run: node test_native_socket_render_pipeline.js
 
+      - name: Check BMW signal mapping syntax
+        run: node --check native_bmw_signal_mapping.js
+
+      - name: Check BMW signal mapping test syntax
+        run: node --check test_native_bmw_signal_mapping.js
+
+      - name: Import BMW signal mapping
+        run: node -e "require('./native_bmw_signal_mapping')"
+
+      - name: BMW signal mapping regression tests
+        run: node test_native_bmw_signal_mapping.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -378,7 +390,8 @@ jobs:
 
       - name: Test completion summary
         run: |
-          echo "ID7-FullMap v0.16.1"
+          echo "ID7-FullMap v0.16.2"
+          echo "BMW signal mapping regression tests: PASSED"
           echo "Node.js ${{ matrix.node-version }}"
           echo "All preceding offline checks passed"
           echo "Native client bridge regression tests: PASSED"
