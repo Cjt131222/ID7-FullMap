@@ -3,7 +3,7 @@
     <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>ID7-FullMap v0.15.4 Runtime Preview</title>
+    <title>ID7-FullMap v0.15.5 Runtime Preview</title>
 
     <style>
     :root {
@@ -358,7 +358,7 @@
         <div>
              <h1>ID7-FullMap</h1>
              <div class="subtitle">
-                 v0.15.4 · BMW 530e xDrive · Runtime Preview
+                 v0.15.5 · BMW 530e xDrive · Runtime Preview
              </div>
         </div>
 
@@ -700,7 +700,7 @@
     </section>
 
     <footer>
-        ID7-FullMap v0.15.4 · Offline Graphics Runtime<br>
+        ID7-FullMap v0.15.5 · Offline Graphics Runtime<br>
         Simulation only. Live telemetry, physical BC interception,
         native graphics submission and vehicle rendering are disabled.
         Factory cluster restoration has not been verified.
@@ -710,7 +710,7 @@
     </main>
 
     <script src="runtime_browser.js?v=0154"></script>
-    <script src="premium_display.js?v=0130"></script>
+    <script src="premium_display.js?v=0155"></script>
 
     <script>
     "use strict";
@@ -1952,6 +1952,40 @@
                      }
                      drawCommands(text, frame, premiumGauges, premiumMusic, bcMode);
 
+                     // Replace only the bottom bar, using validated offline values.
+                     var energy = status.displayPipeline;
+                     if (bottom && bottom.visible && premium &&
+                         typeof premium.drawEnergyGauges === "function" &&
+                         energy && energy.customDisplayAllowed === true &&
+                         energy.telemetryVisible === true &&
+                         energy.simulationOnly === true &&
+                         energy.nativeOutputEnabled === false &&
+                         energy.vehicleOutputAllowed === false && energy.telemetryValues) {
+                         var values = energy.telemetryValues;
+                         overlay.save();
+                         overlay.fillStyle = "#080d14";
+                         overlay.fillRect(0, 650, WIDTH, 70);
+                         overlay.fillStyle = "#25303b";
+                         overlay.fillRect(0, 650, WIDTH, 1);
+                         premium.drawEnergyGauges(overlay, {
+                             simulationOnly: true,
+                             vehicleOutputAllowed: false,
+                             visible: true,
+                             fuelPercent: values.fuelPercent,
+                             batteryPercent: values.batteryPercent,
+                             fuelRangeKm: values.fuelRangeKm,
+                             electricRangeKm: values.electricRangeKm
+                         });
+                         drawText(overlay, (values.gear || "--") + "  " +
+                             (values.driveMode || "--"), 960, 685, 29, "#edf4fc", 600);
+                         var temp = values.outsideTempC;
+                         drawText(overlay, typeof temp === "number" && isFinite(temp)
+                             ? Math.round(temp * 9 / 5 + 32) + " °F" : "-- °F",
+                             1810, 685, 23, "#edf4fc", 500);
+                         overlay.restore();
+                     }
+
+
                      drawGuidance(guidance);
 
 
@@ -2145,7 +2179,8 @@
 
               var lines = [
 
-                     "Project version: " + status.version,
+                     "Preview version: 0.15.5",
+                     "Runtime version: " + status.version,
 
                      "Loaded modules: " +
                          status.loadedModules,
@@ -2466,4 +2501,7 @@
 
     </body>
     </html>
+
+
+
 
