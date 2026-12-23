@@ -8,97 +8,27 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>ID7 FullMap v0.4.1</title>
+<title>ID7-FullMap v0.5.1</title>
 
 <style>
 
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
 
-body {
+body{background:#10141c;color:white;font-family:Arial,sans-serif;padding:15px;margin:0}
 
-  background: #101010;
+main{max-width:1200px;margin:auto}
 
-  color: #eee;
+h2{margin-bottom:5px}
 
-  font-family: Arial, sans-serif;
+p{color:#aab9ca}
 
-  text-align: center;
+svg{width:100%;background:#080d15;border:1px solid #526477;border-radius:16px}
 
-  margin: 16px;
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
 
-}
+button,select{background:#222d3b;color:white;border:1px solid #536477;border-radius:8px;padding:12px;font-size:15px}
 
-svg {
-
-  width: 100%;
-
-  max-width: 1920px;
-
-  background: #05070a;
-
-  border: 1px solid #333;
-
-  border-radius: 14px;
-
-}
-
-button {
-
-  padding: 12px 16px;
-
-  margin: 5px;
-
-  background: #242424;
-
-  color: white;
-
-  border: 1px solid #555;
-
-  border-radius: 8px;
-
-  font-size: 14px;
-
-  cursor: pointer;
-
-}
-
-button:active { background: #444; }
-
-.accent {
-
-  fill: none;
-
-  stroke: #63caff;
-
-  stroke-width: 10;
-
-}
-
-.scale {
-
-  fill: white;
-
-  font-size: 29px;
-
-  font-weight: bold;
-
-}
-
-.readout {
-
-  fill: white;
-
-  paint-order: stroke;
-
-  stroke: #101820;
-
-  stroke-width: 3px;
-
-  stroke-linejoin: round;
-
-}
-
-small { color: #999; }
+small{color:#aab9ca}
 
 </style>
 
@@ -106,773 +36,547 @@ small { color: #999; }
 
 <body>
 
-<h2>ID7 FullMap — BMW 530e</h2>
+<main>
 
-<p>v0.4.1 | OEM Fullscreen + BC Modes</p>
+<h2>ID7-FullMap v0.5.1</h2>
 
-<svg viewBox="0 0 1920 720">
+<p>Multi-Theme Edition | BMW 530e</p>
+
+<div class="controls">
+
+<select id="theme">
+
+<option>Luxury Hybrid</option>
+
+<option>Minimalist FullMap</option>
+
+<option>Modern BMW</option>
+
+<option>Classic Digital</option>
+
+<option>Executive FullView</option>
+
+</select>
+
+<select id="accent">
+
+<option value="auto">Driving mode colors</option>
+
+<option value="#69c8ff">Ice blue</option>
+
+<option value="#ffffff">White</option>
+
+<option value="#ff5555">Red</option>
+
+<option value="#55e6a1">Green</option>
+
+</select>
+
+</div>
+
+<svg id="cluster" viewBox="0 0 1920 720">
 
 <defs>
 
-  <pattern id="roads" width="230" height="170"
+<linearGradient id="left">
 
-    patternUnits="userSpaceOnUse"
+<stop stop-color="#080d15"/>
 
-    patternTransform="rotate(-12)">
+<stop offset="1" stop-color="#080d15" stop-opacity="0"/>
 
-    <rect width="230" height="170" fill="#202d35"/>
+</linearGradient>
 
-    <path d="M15 0V170 M110 0V170 M210 0V170
+<linearGradient id="right">
 
-      M0 25H230 M0 105H230"
+<stop stop-color="#080d15" stop-opacity="0"/>
 
-      fill="none" stroke="#455862" stroke-width="6"/>
+<stop offset="1" stop-color="#080d15"/>
 
-    <path d="M15 105L110 25 M110 170L210 105"
-
-      fill="none" stroke="#354750" stroke-width="4"/>
-
-  </pattern>
-
-  <linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1">
-
-    <stop offset="0%" stop-color="#000" stop-opacity=".25"/>
-
-    <stop offset="20%" stop-color="#000" stop-opacity="0"/>
-
-    <stop offset="80%" stop-color="#000" stop-opacity="0"/>
-
-    <stop offset="100%" stop-color="#000" stop-opacity=".95"/>
-
-  </linearGradient>
-
-  <linearGradient id="dialGlow" x1="0" y1="0" x2="0" y2="1">
-
-    <stop offset="0%" stop-color="#fff" stop-opacity=".9"/>
-
-    <stop offset="100%" stop-color="#a5b8c7" stop-opacity=".5"/>
-
-  </linearGradient>
-
-  <clipPath id="displayClip">
-
-    <rect width="1920" height="720" rx="12"/>
-
-  </clipPath>
+</linearGradient>
 
 </defs>
 
-<g clip-path="url(#displayClip)">
-
-<rect width="1920" height="720" fill="#080b10"/>
-
-<!-- Fullscreen map background -->
+<rect width="1920" height="720" fill="#080d15"/>
 
 <g id="map">
 
-  <rect width="1920" height="720" fill="url(#roads)"/>
+<rect id="mapbg" width="1920" height="650" fill="#192d3c"/>
 
-  <path d="M0 70L270 30L390 170L280 270L0 220Z"
+<g id="roads"></g>
 
-    fill="#263e36"/>
+<g id="route">
 
-  <path d="M1400 410L1670 350L1920 420V650L1580 590Z"
+<path d="M960 650 V380 L1110 230 V0" stroke="#278cff" stroke-width="20" fill="none"/>
 
-    fill="#263e36"/>
+<circle cx="960" cy="460" r="28" fill="#278cff" stroke="white" stroke-width="4"/>
 
-  <g fill="none" stroke="#7a909c" stroke-width="13"
-
-    stroke-linecap="round">
-
-    <path d="M-50 560L410 450L790 470L1230 230L1970 150"/>
-
-    <path d="M420 -30L520 230L710 390L680 750"/>
-
-    <path d="M1350 -30L1280 230L1470 450L1530 750"/>
-
-    <path d="M0 270L520 230L960 320L1470 450L1920 490"/>
-
-  </g>
-
-  <g id="route">
-
-    <path d="M960 720L960 445L1050 350L1050 270L1280 230L1350 0"
-
-      fill="none" stroke="#0a3875" stroke-width="27"
-
-      stroke-linejoin="round"/>
-
-    <path d="M960 720L960 445L1050 350L1050 270L1280 230L1350 0"
-
-      fill="none" stroke="#268fff" stroke-width="17"
-
-      stroke-linejoin="round"/>
-
-  </g>
-
-  <circle cx="960" cy="445" r="31" fill="#1675e8"
-
-    stroke="#b5dcff" stroke-width="3"/>
-
-  <path d="M960 421L944 465L960 455L976 465Z" fill="white"/>
-
-  <g fill="#c4d1d8" font-size="23">
-
-    <text x="760" y="302">W 111th St</text>
-
-    <text x="1090" y="215">Southwest Hwy</text>
-
-    <text x="720" y="530">Oak Lawn</text>
-
-    <text x="300" y="300">Chicago Ridge</text>
-
-    <text x="1450" y="325">S Pulaski Rd</text>
-
-    <text x="1020" y="580">W 115th St</text>
-
-  </g>
-
-  <rect width="1920" height="720" fill="url(#mapShade)"/>
+<path d="M960 438 l-15 35 15 -9 15 9Z" fill="white"/>
 
 </g>
 
-<!-- Simulated OEM gauges -->
+</g>
 
-<g id="factory">
+<g id="gauges"></g>
 
-  <g fill="none" stroke="url(#dialGlow)" stroke-width="5">
+<g fill="white" text-anchor="middle">
 
-    <path d="M735 70L470 80Q240 100 130 310
+<text id="speed" x="235" y="340" font-size="110">54</text>
 
-      Q145 495 315 600H735"/>
+<text x="235" y="385" font-size="30">mph</text>
 
-    <path d="M1185 70L1450 80Q1680 100 1790 310
+<text id="power" x="1685" y="340" font-size="76">32%</text>
 
-      Q1775 495 1605 600H1185"/>
-
-  </g>
-
-  <path class="accent"
-
-    d="M725 86L475 96Q255 116 148 312
-
-      Q165 485 325 582H490"/>
-
-  <path class="accent"
-
-    d="M1195 86L1445 96Q1665 116 1772 312
-
-      Q1755 485 1595 582H1430"/>
-
-  <g class="scale readout">
-
-    <text x="680" y="130">160</text>
-
-    <text x="510" y="145">140</text>
-
-    <text x="345" y="190">120</text>
-
-    <text x="225" y="265">100</text>
-
-    <text x="170" y="350">80</text>
-
-    <text x="220" y="440">60</text>
-
-    <text x="310" y="525">40</text>
-
-    <text x="450" y="565">20</text>
-
-  </g>
-
-  <text id="speed" x="455" y="370"
-
-    class="readout" font-size="110"
-
-    text-anchor="end" font-weight="bold">0</text>
-
-  <text x="475" y="370"
-
-    class="readout" font-size="29">mph</text>
-
-  <g class="scale readout">
-
-    <text id="r1" x="1210" y="130">100</text>
-
-    <text id="r2" x="1390" y="145">80</text>
-
-    <text id="r3" x="1550" y="190">60</text>
-
-    <text id="r4" x="1660" y="265">40</text>
-
-    <text id="r5" x="1720" y="350">20</text>
-
-    <text id="r6" x="1680" y="440">0</text>
-
-  </g>
-
-  <text id="powerUnit" x="1460" y="190"
-
-    class="readout" font-size="23"
-
-    text-anchor="middle">POWER %</text>
-
-  <text id="powerLabel" x="1460" y="540"
-
-    class="readout" font-size="26"
-
-    text-anchor="middle">CHARGE</text>
-
-  <!-- Gear stays visible in every BC mode -->
-
-  <text id="gear" x="1590" y="490"
-
-    class="readout" font-size="45"
-
-    font-weight="bold" text-anchor="middle">P</text>
-
-  <text id="ready" x="1590" y="518"
-
-    class="readout" font-size="20"
-
-    text-anchor="middle">READY</text>
-
-  <!-- BC information display -->
-
-  <g id="bcDisplay" text-anchor="middle" class="readout">
-
-    <text id="bcTitle" x="1410" y="260"
-
-      font-size="26" font-weight="bold">HYBRID</text>
-
-    <text id="bcValue" x="1410" y="350"
-
-      font-size="56" font-weight="bold">12 mi</text>
-
-    <text id="bcExtra" x="1410" y="395"
-
-      font-size="24">Electric range</text>
-
-    <g id="mediaGraphic" style="display:none">
-
-      <text x="1410" y="300" font-size="38">♫</text>
-
-      <rect x="1300" y="425" width="220" height="5"
-
-        rx="2" fill="#78838c" stroke="none"/>
-
-      <rect id="mediaProgress" x="1300" y="425"
-
-        width="95" height="5" rx="2"
-
-        fill="#63caff" stroke="none"/>
-
-    </g>
-
-    <g id="gForceGraphic" style="display:none"
-
-      fill="none" stroke="#c9d5df" stroke-width="3">
-
-      <circle cx="1410" cy="360" r="65"/>
-
-      <circle cx="1410" cy="360" r="35"/>
-
-      <path d="M1345 360H1475 M1410 295V425"/>
-
-      <circle id="gDot" cx="1410" cy="360"
-
-        r="9" fill="#63caff" stroke="none"/>
-
-    </g>
-
-    <g id="sportGraphic" style="display:none">
-
-      <rect x="1300" y="420" width="220" height="7"
-
-        rx="3" fill="#46515b" stroke="none"/>
-
-      <rect id="sportBar" x="1300" y="420"
-
-        width="0" height="7" rx="3"
-
-        fill="#ff3548" stroke="none"/>
-
-    </g>
-
-  </g>
-
-  <!-- Fuel and battery gauges -->
-
-  <g fill="none" stroke="#eee" stroke-width="4">
-
-    <path d="M90 440Q20 520 110 600H205"/>
-
-    <path d="M1830 440Q1900 520 1810 600H1715"/>
-
-  </g>
-
-  <path d="M110 585H195" stroke="#fff" stroke-width="10"/>
-
-  <path d="M1725 585H1780" stroke="#63caff" stroke-width="10"/>
-
-  <!-- Lower factory information strip -->
-
-  <rect x="0" y="625" width="1920" height="95"
-
-    fill="#07090d" fill-opacity=".96"/>
-
-  <g fill="#eee" font-size="27">
-
-    <text x="55" y="654">FUEL</text>
-
-    <text x="55" y="690">95 mi</text>
-
-    <text x="360" y="690">6:49 pm</text>
-
-    <text x="960" y="690" text-anchor="middle">15,320 mi</text>
-
-    <text id="driveMode" x="1250" y="690"
-
-      text-anchor="middle">HYBRID</text>
-
-    <text x="1480" y="690">+38°F</text>
-
-    <text x="1850" y="654" text-anchor="end">BATTERY</text>
-
-    <text x="1850" y="690" text-anchor="end">12 mi</text>
-
-  </g>
-
-  <rect x="560" y="630" width="53" height="68"
-
-    rx="4" fill="#fff"/>
-
-  <g fill="#111" text-anchor="middle">
-
-    <text x="586" y="648" font-size="12">SPEED</text>
-
-    <text x="586" y="660" font-size="12">LIMIT</text>
-
-    <text x="586" y="689" font-size="30"
-
-      font-weight="bold">45</text>
-
-  </g>
-
-  <!-- Navigation guidance -->
-
-  <g id="guidance" style="display:none">
-
-    <rect x="760" y="100" width="400" height="105"
-
-      rx="8" fill="#101820" fill-opacity=".96"/>
-
-    <path d="M800 175V130H845 M830 115L845 130L830 145"
-
-      fill="none" stroke="#fff" stroke-width="8"/>
-
-    <text x="875" y="143" fill="white"
-
-      font-size="29">Turn right</text>
-
-    <text x="875" y="179" fill="#c4d1dc"
-
-      font-size="23">0.5 mi</text>
-
-  </g>
-
-  <!-- Simulated factory warning -->
-
-  <g id="warning" style="display:none">
-
-    <rect x="610" y="230" width="700" height="240"
-
-      rx="10" fill="#101010"
-
-      stroke="#ffbd43" stroke-width="4"/>
-
-    <text x="960" y="305" text-anchor="middle"
-
-      fill="#ffbd43" font-size="40">Check Control</text>
-
-    <text x="960" y="375" text-anchor="middle"
-
-      fill="white" font-size="32">Simulated vehicle warning</text>
-
-    <text x="960" y="425" text-anchor="middle"
-
-      fill="#aaa" font-size="24">Navigation suspended</text>
-
-  </g>
+<text id="powerlabel" x="1685" y="390" font-size="28">ePOWER</text>
 
 </g>
+
+<g id="guidance">
+
+<rect x="700" y="35" width="520" height="100" rx="15" fill="#080d15" stroke="#708399"/>
+
+<text x="960" y="100" fill="white" font-size="40" text-anchor="middle">0.8 mi - W 95th St</text>
+
+</g>
+
+<g id="bc"></g>
+
+<rect y="650" width="1920" height="70" fill="#080d15"/>
+
+<g fill="white" font-size="30" text-anchor="middle">
+
+<text x="210" y="695">Fuel 312 mi</text>
+
+<text x="520" y="695">7:16 PM</text>
+
+<text id="mode" x="960" y="695">D - HYBRID</text>
+
+<text x="1350" y="695">Electric 18 mi</text>
+
+<text x="1720" y="695">Battery 67%</text>
+
+</g>
+
+<g id="warning" visibility="hidden">
+
+<rect x="570" y="260" width="780" height="140" rx="18" fill="#26170c" stroke="#ffb34b" stroke-width="4"/>
+
+<text x="960" y="320" text-anchor="middle" fill="#ffca75" font-size="38">Simulated Check Control</text>
+
+<text x="960" y="365" text-anchor="middle" fill="white" font-size="27">No vehicle connected</text>
 
 </g>
 
 </svg>
 
-<div>
+<div class="controls">
 
-  <button onclick="toggleMap()">Toggle Map</button>
+<button id="drive">Simulate driving</button>
 
-  <button onclick="switchMode()">Driving Mode</button>
+<button id="modebtn">Driving mode</button>
 
-  <button onclick="nextBC()">BC Button</button>
+<button id="bcbtn">BC button</button>
 
-  <button onclick="switchSpeed()">Simulate Driving</button>
+<button id="mapbtn">Toggle map</button>
 
-  <button onclick="toggleRoute()">Toggle Route</button>
+<button id="routebtn">Toggle route</button>
 
-  <button onclick="toggleGuidance()">Guidance</button>
+<button id="guidebtn">Guidance</button>
 
-  <button onclick="toggleWarning()">Test Warning</button>
+<button id="daybtn">Day / night</button>
 
-  <button onclick="resetPreview()">Reset</button>
+<button id="warnbtn">Test warning</button>
+
+<button id="reset">Reset</button>
 
 </div>
 
-<p id="status">HYBRID | Standard | Fullscreen</p>
+<p id="status">Loading preview...</p>
 
-<small>
+<small>Offline simulation only. No live vehicle data or native cluster rendering.</small>
 
-  Offline visual simulation only.
-
-  All gauges, BC data and navigation are simulated.
-
-  Vehicle rendering disabled.
-
-</small>
+</main>
 
 <script>
 
-"use strict";
+(function(){
 
-const el = id => document.getElementById(id);
+function el(id){
 
-const modes = [
-
-  {
-
-    name: "HYBRID",
-
-    color: "#63caff",
-
-    scale: ["100","80","60","40","20","0"],
-
-    unit: "POWER %",
-
-    lower: "CHARGE"
-
-  },
-
-  {
-
-    name: "ELECTRIC",
-
-    color: "#46aaff",
-
-    scale: ["100","80","60","40","20","0"],
-
-    unit: "POWER %",
-
-    lower: "CHARGE"
-
-  },
-
-  {
-
-    name: "SPORT",
-
-    color: "#ff3548",
-
-    scale: ["7","6","5","4","3","2"],
-
-    unit: "RPM x1000",
-
-    lower: "RPM"
-
-  }
-
-];
-
-const bcModes = [
-
-  "Standard",
-
-  "Media",
-
-  "G-Force",
-
-  "Trip Data",
-
-  "Fuel Economy",
-
-  "Sport Displays"
-
-];
-
-let modeIndex = 0;
-
-let bcIndex = 0;
-
-let mapEnabled = true;
-
-let warningActive = false;
-
-let guidanceActive = false;
-
-let routeEnabled = true;
-
-let driving = false;
-
-function show(id, visible) {
-
-  el(id).style.display = visible ? "" : "none";
+return document.getElementById(id);
 
 }
 
-function updateBC() {
+var modes=["HYBRID","ELECTRIC","SPORT"];
 
-  const mode = modes[modeIndex];
+var cards=["Standard","Media","G-Force","Trip Data","Fuel Economy","Sport Displays"];
 
-  show("bcDisplay", !warningActive);
+var values=["","Media - Demo track","G-Force - 0.12 g","Trip - 24.8 mi","Consumption - 38 mpg","Sport - Simulated power"];
 
-  show("mediaGraphic", bcIndex === 1);
+var speed=54;
 
-  show("gForceGraphic", bcIndex === 2);
+var power=32;
 
-  show("sportGraphic", bcIndex === 5);
+var mode=0;
 
-  el("bcValue").setAttribute("font-size", "56");
+var bc=0;
 
-  el("bcValue").setAttribute("y", "350");
+var map=true;
 
-  el("bcExtra").setAttribute("y", "395");
+var route=true;
 
-  switch (bcIndex) {
+var guide=true;
 
-    case 0:
+var day=false;
 
-      el("bcTitle").textContent = mode.name;
+var warn=false;
 
-      el("bcValue").textContent =
+var driving=false;
 
-        modeIndex === 2 ? "95 mi" : "12 mi";
+var tick=0;
 
-      el("bcExtra").textContent =
+function text(x,y,t,size,color){
 
-        modeIndex === 2 ? "Fuel range" : "Electric range";
-
-      break;
-
-    case 1:
-
-      el("bcTitle").textContent = "MEDIA";
-
-      el("bcValue").textContent = "GS VOL 2";
-
-      el("bcValue").setAttribute("font-size", "35");
-
-      el("bcExtra").textContent = "Feid";
-
-      el("mediaProgress").setAttribute("fill", mode.color);
-
-      break;
-
-    case 2:
-
-      el("bcTitle").textContent = "G-FORCE";
-
-      el("bcValue").textContent = "";
-
-      el("bcExtra").textContent = driving ? "0.2 g" : "0.0 g";
-
-      el("bcExtra").setAttribute("y", "455");
-
-      el("gDot").setAttribute("cx", driving ? "1430" : "1410");
-
-      el("gDot").setAttribute("cy", driving ? "345" : "360");
-
-      el("gDot").setAttribute("fill", mode.color);
-
-      break;
-
-    case 3:
-
-      el("bcTitle").textContent = "TRIP DATA";
-
-      el("bcValue").textContent = "128.4 mi";
-
-      el("bcValue").setAttribute("font-size", "45");
-
-      el("bcExtra").textContent = "Individual trip";
-
-      break;
-
-    case 4:
-
-      el("bcTitle").textContent = "EFFICIENCY";
-
-      el("bcValue").textContent = "29.8 mpg";
-
-      el("bcValue").setAttribute("font-size", "43");
-
-      el("bcExtra").textContent = "Average consumption";
-
-      break;
-
-    case 5:
-
-      el("bcTitle").textContent = "SPORT DISPLAYS";
-
-      el("bcValue").textContent = driving ? "86 hp" : "0 hp";
-
-      el("bcExtra").textContent =
-
-        driving ? "124 lb-ft" : "0 lb-ft";
-
-      el("sportBar").setAttribute("width", driving ? "90" : "0");
-
-      el("sportBar").setAttribute("fill", mode.color);
-
-      break;
-
-  }
+return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="middle">'+t+'</text>';
 
 }
 
-function updateDisplay() {
+function line(d,color,width){
 
-  const mode = modes[modeIndex];
-
-  show("map", mapEnabled && !warningActive);
-
-  show("warning", warningActive);
-
-  show("guidance",
-
-    guidanceActive && mapEnabled && !warningActive);
-
-  show("route", routeEnabled);
-
-  el("speed").textContent = driving ? "45" : "0";
-
-  el("gear").textContent = driving ? "D" : "P";
-
-  el("ready").textContent = driving ? "" : "READY";
-
-  el("driveMode").textContent = mode.name;
-
-  el("powerLabel").textContent = mode.lower;
-
-  el("powerUnit").textContent = mode.unit;
-
-  document.querySelectorAll(".accent").forEach(item => {
-
-    item.style.stroke = mode.color;
-
-  });
-
-  mode.scale.forEach((value, index) => {
-
-    el("r" + (index + 1)).textContent = value;
-
-  });
-
-  updateBC();
-
-  el("status").textContent =
-
-    mode.name + " | " + bcModes[bcIndex] + " | " +
-
-    (warningActive
-
-      ? "Warning — map suspended"
-
-      : mapEnabled
-
-      ? "Fullscreen"
-
-      : "Standard cluster");
+return '<path d="'+d+'" stroke="'+color+'" stroke-width="'+width+'" fill="none" stroke-linecap="round"/>';
 
 }
 
-function nextBC() {
+function progress(d,value,color){
 
-  bcIndex = (bcIndex + 1) % bcModes.length;
-
-  updateDisplay();
+return '<path d="'+d+'" pathLength="100" stroke="'+color+'" stroke-width="10" fill="none" stroke-dasharray="'+value+' 100"/>';
 
 }
 
-function toggleMap() {
+function visible(id,v){
 
-  mapEnabled = !mapEnabled;
-
-  updateDisplay();
+el(id).setAttribute("visibility",v?"visible":"hidden");
 
 }
 
-function switchMode() {
+function roads(){
 
-  modeIndex = (modeIndex + 1) % modes.length;
+var h="";
 
-  updateDisplay();
+var i;
 
-}
+for(i=-8;i<15;i++){
 
-function switchSpeed() {
+var x=i*180;
 
-  driving = !driving;
-
-  updateDisplay();
+h+=line("M"+x+" 650 L"+(960+(x-960)*0.55)+" 0",day?"#ffffff":"#536675",12);
 
 }
 
-function toggleRoute() {
+for(i=0;i<7;i++){
 
-  routeEnabled = !routeEnabled;
+var y=45+i*i*16;
 
-  updateDisplay();
-
-}
-
-function toggleGuidance() {
-
-  guidanceActive = !guidanceActive;
-
-  updateDisplay();
+h+=line("M0 "+y+" H1920",day?"#ffffff":"#536675",10);
 
 }
 
-function toggleWarning() {
+for(i=0;i<35;i++){
 
-  warningActive = !warningActive;
+var bx=(i*137)%1800+30;
 
-  updateDisplay();
+var by=(i*83)%550+35;
 
-}
-
-function resetPreview() {
-
-  modeIndex = 0;
-
-  bcIndex = 0;
-
-  mapEnabled = true;
-
-  warningActive = false;
-
-  guidanceActive = false;
-
-  routeEnabled = true;
-
-  driving = false;
-
-  updateDisplay();
+h+='<rect x="'+bx+'" y="'+by+'" width="48" height="25" fill="'+(day?"#a6b9b0":"#284459")+'"/>';
 
 }
 
-updateDisplay();
+h+=text(1230,230,"W 95th St",24,day?"#23313c":"#ffffff");
+
+h+=text(700,410,"W 96th St",24,day?"#23313c":"#ffffff");
+
+el("roads").innerHTML=h;
+
+el("mapbg").setAttribute("fill",day?"#c3d2c5":"#192d3c");
+
+}
+
+function dial(cx,value,max,color){
+
+var h='<circle cx="'+cx+'" cy="320" r="210" fill="#080d15" stroke="#526477" stroke-width="3"/>';
+
+var d="M"+(cx-135)+" 455 A190 190 0 1 1 "+(cx+135)+" 455";
+
+h+=line(d,"#405369",8);
+
+h+=progress(d,value/max*100,color);
+
+for(var i=0;i<=8;i++){
+
+var a=(135+270*i/8)*Math.PI/180;
+
+var x=cx+155*Math.cos(a);
+
+var y=320+155*Math.sin(a);
+
+h+=text(x,y+8,Math.round(max*i/8),23,"#dce8f4");
+
+}
+
+return h;
+
+}
+
+function render(){
+
+var t=el("theme").selectedIndex;
+
+var c=el("accent").value;
+
+if(c==="auto"){
+
+c=["#69c8ff","#55e6d1","#ff5555"][mode];
+
+}
+
+var h="";
+
+var a;
+
+var b;
+
+if(t===0){
+
+h='<rect width="500" height="650" fill="url(#left)"/>';
+
+h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
+
+a="M430 70 Q65 65 55 320 Q65 565 430 580";
+
+b="M1490 70 Q1855 65 1865 320 Q1855 565 1490 580";
+
+h+=line(a,"#405369",7);
+
+h+=line(b,"#405369",7);
+
+h+=progress(a,speed/1.6,c);
+
+h+=progress(b,power,c);
+
+}else if(t===1){
+
+h='<rect x="65" y="225" width="340" height="205" rx="28" fill="#080d15" fill-opacity=".9"/>';
+
+h+='<rect x="1515" y="225" width="340" height="205" rx="28" fill="#080d15" fill-opacity=".9"/>';
+
+h+=line("M1560 412 H1810","#405369",8);
+
+h+=line("M1560 412 H"+(1560+250*power/100),c,8);
+
+}else if(t===2){
+
+h='<rect width="500" height="650" fill="url(#left)"/>';
+
+h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
+
+a="M430 70 H230 L55 320 L230 580 H430";
+
+b="M1490 70 H1690 L1865 320 L1690 580 H1490";
+
+h+=line(a,"#405369",7);
+
+h+=line(b,"#405369",7);
+
+h+=progress(a,speed/1.6,c);
+
+h+=progress(b,power,c);
+
+}else if(t===3){
+
+h=dial(235,speed,160,c);
+
+h+=dial(1685,power,100,c);
+
+}else{
+
+h='<rect width="420" height="650" fill="url(#left)"/>';
+
+h+='<rect x="1500" width="420" height="650" fill="url(#right)"/>';
+
+h+=line("M55 100 V540","#405369",8);
+
+h+=line("M1865 100 V540","#405369",8);
+
+h+=line("M55 540 V"+(540-440*speed/160),c,12);
+
+h+=line("M1865 540 V"+(540-440*power/100),c,12);
+
+for(var j=0;j<=4;j++){
+
+var y=540-j*110;
+
+h+=text(105,y+7,j*40,22,"#ffffff");
+
+h+=text(1815,y+7,j*25,22,"#ffffff");
+
+}
+
+}
+
+el("gauges").innerHTML=h;
+
+el("speed").textContent=Math.round(speed);
+
+el("power").textContent=Math.round(power)+"%";
+
+el("powerlabel").textContent=mode===2?"POWER":"ePOWER";
+
+el("powerlabel").setAttribute("fill",c);
+
+el("mode").textContent="D - "+modes[mode];
+
+el("mode").setAttribute("fill",c);
+
+visible("map",map);
+
+visible("route",route);
+
+visible("guidance",guide&&map&&route);
+
+visible("warning",warn);
+
+el("bc").innerHTML=bc?'<rect x="660" y="550" width="600" height="80" rx="12" fill="#080d15" stroke="#536477"/>'+text(960,600,values[bc],30,"#ffffff"):"";
+
+el("drive").textContent=driving?"Stop simulation":"Simulate driving";
+
+el("status").textContent=el("theme").options[t].text+" | "+modes[mode]+" | BC: "+cards[bc]+" | "+(day?"Day":"Night");
+
+}
+
+el("theme").onchange=render;
+
+el("accent").onchange=render;
+
+el("drive").onclick=function(){
+
+driving=!driving;
+
+render();
+
+};
+
+el("modebtn").onclick=function(){
+
+mode=(mode+1)%3;
+
+render();
+
+};
+
+el("bcbtn").onclick=function(){
+
+bc=(bc+1)%cards.length;
+
+render();
+
+};
+
+el("mapbtn").onclick=function(){
+
+map=!map;
+
+render();
+
+};
+
+el("routebtn").onclick=function(){
+
+route=!route;
+
+render();
+
+};
+
+el("guidebtn").onclick=function(){
+
+guide=!guide;
+
+render();
+
+};
+
+el("daybtn").onclick=function(){
+
+day=!day;
+
+roads();
+
+render();
+
+};
+
+el("warnbtn").onclick=function(){
+
+warn=!warn;
+
+render();
+
+};
+
+el("reset").onclick=function(){
+
+speed=54;
+
+power=32;
+
+mode=0;
+
+bc=0;
+
+map=true;
+
+route=true;
+
+guide=true;
+
+day=false;
+
+warn=false;
+
+driving=false;
+
+tick=0;
+
+el("theme").selectedIndex=0;
+
+el("accent").selectedIndex=0;
+
+roads();
+
+render();
+
+};
+
+setInterval(function(){
+
+if(driving){
+
+tick+=0.08;
+
+speed=54+25*Math.sin(tick);
+
+power=32+25*Math.sin(tick+0.8);
+
+render();
+
+}
+
+},120);
+
+roads();
+
+render();
+
+})();
 
 </script>
 
