@@ -491,6 +491,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_bc_subscription.js
 
+      - name: Check BMW BC display session syntax
+        run: node --check native_bmw_bc_display_session.js
+
+      - name: Check BMW BC display session test syntax
+        run: node --check test_native_bmw_bc_display_session.js
+
+      - name: Import BMW BC display session
+        run: node -e "require('./native_bmw_bc_display_session')"
+
+      - name: BMW BC display session regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_bc_display_session.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.16.3"
