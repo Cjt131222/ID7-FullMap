@@ -1,6 +1,6 @@
 /*
- * ID7-FullMap v0.7.1
- * Native Gauge Shader Foundation
+ * ID7-FullMap v0.8.1
+ * Premium Native Gauge Shader
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline development only.
@@ -20,11 +20,11 @@ uniform vec3 u_accent;
 const bool VEHICLE_RENDERING_ENABLED = false;
 
 const vec3 BACKGROUND = vec3(
-    0.027, 0.043, 0.067
+    0.018, 0.028, 0.042
 );
 
 const vec3 INACTIVE = vec3(
-    0.224, 0.286, 0.353
+    0.24, 0.31, 0.39
 );
 
 const float PI = 3.14159265359;
@@ -48,13 +48,13 @@ float segmentDistance(
 }
 
 float strokeMask(
-    float distanceValue,
+    float d,
     float width
 ) {
     return 1.0 - smoothstep(
-        width * 0.5 - 1.0,
+        max(0.0, width * 0.5 - 1.0),
         width * 0.5 + 1.0,
-        distanceValue
+        d
     );
 }
 
@@ -91,6 +91,51 @@ vec4 paint(
     return vec4(outColor, outAlpha);
 }
 
+vec4 premiumStroke(
+    vec4 result,
+    float d,
+    float visibleMask,
+    float activeMask,
+    vec3 accent
+) {
+    float glow =
+        exp(-d * 0.20)
+        * 0.18
+        * activeMask
+        * visibleMask;
+
+    result = paint(
+        result,
+        accent,
+        glow
+    );
+
+    result = paint(
+        result,
+        INACTIVE,
+        strokeMask(d, 5.0)
+        * visibleMask
+    );
+
+    result = paint(
+        result,
+        accent,
+        strokeMask(d, 5.0)
+        * activeMask
+        * visibleMask
+    );
+
+    result = paint(
+        result,
+        mix(accent, vec3(1.0), 0.45),
+        strokeMask(d, 1.5)
+        * activeMask
+        * visibleMask
+    );
+
+    return result;
+}
+
 vec2 mirrorGauge(
     vec2 p,
     bool rightSide
@@ -110,54 +155,48 @@ vec4 drawCurved(
     vec4 result = vec4(0.0);
 
     float y = clamp(
-        (p.y - 70.0) / 510.0,
-        0.0,
-        1.0
+        p.y,
+        70.0,
+        580.0
     );
+
+    float t =
+        (y - 325.0) / 255.0;
 
     float curveX =
-        55.0 +
-        375.0 * pow(abs(y * 2.0 - 1.0), 2.0);
+        55.0 + 185.0 * t * t;
 
-    float distanceValue =
-        abs(p.x - curveX);
+    float slope =
+        370.0 * t / 255.0;
 
-    float visibleRange =
-        step(70.0, p.y) *
-        step(p.y, 580.0);
+    float d =
+        abs(p.x - curveX) /
+        sqrt(1.0 + slope * slope);
 
-    float outline =
-        strokeMask(distanceValue, 8.0)
-        * visibleRange;
+    float visibleMask =
+        smoothstep(70.0, 73.0, p.y)
+        *
+        (1.0 - smoothstep(
+            577.0, 580.0, p.y
+        ));
 
-    result = paint(
-        result,
-        INACTIVE,
-        outline
-    );
+    float fillPosition =
+        580.0 - 510.0 * value;
 
     float activeMask =
-        step(1.0 - value, y);
+        smoothstep(
+            fillPosition - 2.0,
+            fillPosition + 2.0,
+            p.y
+        ) * step(0.001, value);
 
-    result = paint(
+    return premiumStroke(
         result,
-        accent,
-        outline * activeMask
+        d,
+        visibleMask,
+        activeMask,
+        accent
     );
-
-    float glow =
-        exp(-distanceValue * 0.12)
-        * activeMask
-        * visibleRange
-        * 0.22;
-
-    result = paint(
-        result,
-        accent,
-        glow
-    );
-
-    return result;
 }
 
 vec4 drawMinimal(
@@ -179,7 +218,14 @@ vec4 drawMinimal(
         BACKGROUND,
         (1.0 - smoothstep(
             -1.0, 1.0, panel
-        )) * 0.92
+        )) * 0.94
+    );
+
+    result = paint(
+        result,
+        INACTIVE,
+        strokeMask(abs(panel), 2.0)
+        * 0.45
     );
 
     float rail = segmentDistance(
@@ -196,19 +242,23 @@ vec4 drawMinimal(
 
     if (value > 0.0) {
 
-        float activeDistance = segmentDistance(
-            p,
-            vec2(85.0, 407.0),
-            vec2(
-                85.0 + 300.0 * value,
-                407.0
-            )
-        );
+        float activeDistance =
+            segmentDistance(
+                p,
+                vec2(85.0, 407.0),
+                vec2(
+                    85.0 + 300.0 * value,
+                    407.0
+                )
+            );
 
         result = paint(
             result,
             accent,
-            strokeMask(activeDistance, 4.0)
+            strokeMask(
+                activeDistance,
+                4.0
+            )
         );
     }
 
@@ -246,30 +296,26 @@ vec4 drawAngular(
         vec2(430.0, 580.0)
     );
 
-    float distanceValue =
+    float d =
         min(min(d1, d2), min(d3, d4));
 
-    float outline =
-        strokeMask(distanceValue, 8.0);
+    float fillPosition =
+        580.0 - 510.0 * value;
 
-    result = paint(
+    float activeMask =
+        smoothstep(
+            fillPosition - 2.0,
+            fillPosition + 2.0,
+            p.y
+        ) * step(0.001, value);
+
+    return premiumStroke(
         result,
-        INACTIVE,
-        outline
+        d,
+        1.0,
+        activeMask,
+        accent
     );
-
-    float activeMask = step(
-        580.0 - 510.0 * value,
-        p.y
-    );
-
-    result = paint(
-        result,
-        accent,
-        outline * activeMask
-    );
-
-    return result;
 }
 
 vec4 drawCircular(
@@ -284,16 +330,15 @@ vec4 drawCircular(
 
     float radius = length(delta);
 
-    float face = 1.0 - smoothstep(
-        210.0,
-        212.0,
-        radius
-    );
+    float face =
+        1.0 - smoothstep(
+            210.0, 212.0, radius
+        );
 
     result = paint(
         result,
         BACKGROUND,
-        face
+        face * 0.97
     );
 
     float angle = atan(
@@ -309,26 +354,18 @@ vec4 drawCircular(
     float arcVisible =
         step(relativeAngle, 270.0);
 
-    float arcMask = strokeMask(
+    float activeMask =
+        step(
+            relativeAngle,
+            270.0 * value
+        ) * step(0.001, value);
+
+    result = premiumStroke(
+        result,
         abs(radius - 195.0),
-        7.0
-    ) * arcVisible;
-
-    result = paint(
-        result,
-        INACTIVE,
-        arcMask
-    );
-
-    float activeMask = step(
-        relativeAngle,
-        270.0 * value
-    );
-
-    result = paint(
-        result,
-        accent,
-        arcMask * activeMask
+        arcVisible,
+        activeMask,
+        accent
     );
 
     float needleAngle =
@@ -349,7 +386,7 @@ vec4 drawCircular(
     result = paint(
         result,
         accent,
-        strokeMask(needle, 5.0)
+        strokeMask(needle, 3.5)
     );
 
     return result;
@@ -371,24 +408,41 @@ vec4 drawVertical(
     result = paint(
         result,
         INACTIVE,
-        strokeMask(rail, 6.0)
+        strokeMask(rail, 4.0)
     );
 
     if (value > 0.0) {
 
-        float activeDistance = segmentDistance(
-            p,
-            vec2(55.0, 540.0),
-            vec2(
-                55.0,
-                540.0 - 440.0 * value
+        float activeDistance =
+            segmentDistance(
+                p,
+                vec2(55.0, 540.0),
+                vec2(
+                    55.0,
+                    540.0 - 440.0 * value
+                )
+            );
+
+        result = paint(
+            result,
+            accent,
+            strokeMask(
+                activeDistance,
+                5.0
             )
         );
 
         result = paint(
             result,
-            accent,
-            strokeMask(activeDistance, 9.0)
+            mix(
+                accent,
+                vec3(1.0),
+                0.4
+            ),
+            strokeMask(
+                activeDistance,
+                1.5
+            )
         );
     }
 
@@ -445,13 +499,11 @@ vec4 previewGauges(vec2 p) {
         1.0
     );
 
-    vec4 left = drawTheme(
+    vec4 result = drawTheme(
         p,
         speedValue,
         u_accent
     );
-
-    vec4 result = left;
 
     if (u_bcMode < 0.5) {
 
@@ -495,11 +547,6 @@ void main() {
             gl_FragCoord.y / resolution.y)
             * 720.0
     );
-
-    /*
-     * Native output remains transparent.
-     * Offline tests may exercise previewGauges.
-     */
 
     gl_FragColor = protectedGauges(p);
 }
