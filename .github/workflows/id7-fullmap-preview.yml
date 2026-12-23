@@ -6,7 +6,11 @@ on:
       - Fullscreen-dev
     paths:
       - 'native/id7-fullmap/preview.html'
+      - 'native/id7-fullmap/native_preview.html'
+      - 'native/id7-fullmap/native_gauges.glsl'
       - '.github/workflows/id7-fullmap-preview.yml'
+
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,10 +36,27 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare preview
+      - name: Prepare previews
         run: |
           mkdir -p site
+
           cp native/id7-fullmap/preview.html site/index.html
+
+          cp native/id7-fullmap/native_preview.html site/native_preview.html
+
+          cp native/id7-fullmap/native_gauges.glsl site/native_gauges.glsl
+
+      - name: Validate deployment files
+        run: |
+          test -s site/index.html
+          test -s site/native_preview.html
+          test -s site/native_gauges.glsl
+
+          echo "PASS: Original preview"
+          echo "PASS: Native WebGL preview"
+          echo "PASS: Native gauge shader"
+
+          ls -lh site
 
       - name: Upload preview
         uses: actions/upload-pages-artifact@v3
