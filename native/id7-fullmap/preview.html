@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 
 <html lang="en">
@@ -10,15 +8,21 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>ID7 FullMap v0.2.0</title>
+<title>ID7 FullMap v0.4.0</title>
 
 <style>
+
+* {
+
+  box-sizing: border-box;
+
+}
 
 body {
 
   background: #101010;
 
-  color: white;
+  color: #eeeeee;
 
   font-family: Arial, sans-serif;
 
@@ -36,9 +40,9 @@ svg {
 
   background: #05070a;
 
-  border: 1px solid #444;
+  border: 1px solid #333;
 
-  border-radius: 12px;
+  border-radius: 14px;
 
 }
 
@@ -48,15 +52,23 @@ button {
 
   margin: 5px;
 
-  background: #292929;
+  background: #242424;
 
   color: white;
 
-  border: 1px solid #666;
+  border: 1px solid #555;
 
   border-radius: 8px;
 
-  font-size: 15px;
+  font-size: 14px;
+
+  cursor: pointer;
+
+}
+
+button:active {
+
+  background: #444;
 
 }
 
@@ -64,23 +76,39 @@ button {
 
   fill: none;
 
-  stroke: #55cfff;
+  stroke: #63caff;
 
-  stroke-width: 13;
+  stroke-width: 10;
 
 }
 
-.label {
+.scale {
 
-  fill: #eee;
+  fill: #ffffff;
 
-  font-size: 30px;
+  font-size: 29px;
+
+  font-weight: bold;
+
+}
+
+.readout {
+
+  fill: #ffffff;
+
+  paint-order: stroke;
+
+  stroke: #101820;
+
+  stroke-width: 3px;
+
+  stroke-linejoin: round;
 
 }
 
 small {
 
-  color: #aaa;
+  color: #999;
 
 }
 
@@ -90,267 +118,651 @@ small {
 
 <body>
 
-<h2>ID7 FullMap - BMW 530e</h2>
+<h2>ID7 FullMap — BMW 530e</h2>
 
-<p>Preview v0.2.0</p>
+<p>v0.4.0 | OEM Fullscreen Concept</p>
 
 <svg viewBox="0 0 1920 720">
 
 <defs>
 
-  <pattern id="roads" width="130" height="95"
+  <pattern id="roads"
+
+    width="230" height="170"
 
     patternUnits="userSpaceOnUse"
 
-    patternTransform="rotate(-25)">
+    patternTransform="rotate(-12)">
 
-    <rect width="130" height="95" fill="#192b34"/>
+    <rect width="230" height="170"
 
-    <path d="M0 0H130V95H0Z"
+      fill="#202d35"/>
 
-      fill="none" stroke="#40545e" stroke-width="4"/>
+    <path d="M15 0V170 M110 0V170
+
+      M210 0V170 M0 25H230
+
+      M0 105H230"
+
+      fill="none"
+
+      stroke="#455862"
+
+      stroke-width="6"/>
+
+    <path d="M15 105L110 25
+
+      M110 170L210 105"
+
+      fill="none"
+
+      stroke="#354750"
+
+      stroke-width="4"/>
 
   </pattern>
 
-  <radialGradient id="shade">
+  <linearGradient id="mapShade"
 
-    <stop offset="25%" stop-color="black" stop-opacity="0"/>
+    x1="0" y1="0" x2="0" y2="1">
 
-    <stop offset="100%" stop-color="black" stop-opacity=".85"/>
+    <stop offset="0%"
 
-  </radialGradient>
+      stop-color="#000"
 
-  <linearGradient id="gaugeFill">
+      stop-opacity=".25"/>
 
-    <stop offset="0%" stop-color="#18242e"/>
+    <stop offset="20%"
 
-    <stop offset="100%" stop-color="#080b10" stop-opacity=".35"/>
+      stop-color="#000"
+
+      stop-opacity="0"/>
+
+    <stop offset="80%"
+
+      stop-color="#000"
+
+      stop-opacity="0"/>
+
+    <stop offset="100%"
+
+      stop-color="#000"
+
+      stop-opacity=".95"/>
 
   </linearGradient>
 
+  <linearGradient id="dialGlow"
+
+    x1="0" y1="0" x2="0" y2="1">
+
+    <stop offset="0%"
+
+      stop-color="#ffffff"
+
+      stop-opacity=".9"/>
+
+    <stop offset="100%"
+
+      stop-color="#a5b8c7"
+
+      stop-opacity=".5"/>
+
+  </linearGradient>
+
+  <clipPath id="displayClip">
+
+    <rect width="1920"
+
+      height="720" rx="12"/>
+
+  </clipPath>
+
 </defs>
 
-<!-- Simulated navigation background -->
+<g clip-path="url(#displayClip)">
+
+<!-- Standard cluster background -->
+
+<rect width="1920" height="720"
+
+  fill="#080b10"/>
+
+<!-- Simulated fullscreen navigation -->
 
 <g id="map">
 
-  <rect width="1920" height="720" fill="url(#roads)"/>
+  <rect id="mapBase"
 
-  <path d="M1350 0Q1230 180 1390 310T1500 720H1920V0Z"
+    width="1920" height="720"
 
-    fill="#123d69"/>
+    fill="url(#roads)"/>
 
-  <path d="M960 720V410L1100 260V0"
+  <!-- Parks -->
 
-    fill="none" stroke="#168cff"
+  <path d="M0 70L270 30L390 170
 
-    stroke-width="17" stroke-linejoin="round"/>
+    L280 270L0 220Z"
 
-  <path d="M960 370L934 425L960 413L986 425Z"
+    fill="#263e36"/>
 
-    fill="white" stroke="#168cff" stroke-width="5"/>
+  <path d="M1400 410L1670 350
 
-  <g fill="#c2d0d7" font-size="26">
+    L1920 420V650L1580 590Z"
 
-    <text x="650" y="190">Schaumburg</text>
+    fill="#263e36"/>
 
-    <text x="1180" y="280">Chicago</text>
+  <!-- Main roads -->
 
-    <text x="630" y="470">Naperville</text>
+  <g fill="none"
 
-    <text x="1100" y="550">Orland Park</text>
+    stroke="#7a909c"
+
+    stroke-width="13"
+
+    stroke-linecap="round">
+
+    <path d="M-50 560L410 450
+
+      L790 470L1230 230L1970 150"/>
+
+    <path d="M420 -30L520 230
+
+      L710 390L680 750"/>
+
+    <path d="M1350 -30L1280 230
+
+      L1470 450L1530 750"/>
+
+    <path d="M0 270L520 230
+
+      L960 320L1470 450L1920 490"/>
+
+  </g>
+
+  <!-- Navigation route -->
+
+  <g id="route">
+
+    <path d="M960 720L960 445
+
+      L1050 350L1050 270
+
+      L1280 230L1350 0"
+
+      fill="none"
+
+      stroke="#0a3875"
+
+      stroke-width="27"
+
+      stroke-linejoin="round"/>
+
+    <path d="M960 720L960 445
+
+      L1050 350L1050 270
+
+      L1280 230L1350 0"
+
+      fill="none"
+
+      stroke="#268fff"
+
+      stroke-width="17"
+
+      stroke-linejoin="round"/>
+
+    <circle cx="960" cy="445"
+
+      r="31" fill="#1675e8"
+
+      stroke="#b5dcff"
+
+      stroke-width="3"/>
+
+    <path d="M960 421L944 465
+
+      L960 455L976 465Z"
+
+      fill="white"/>
+
+  </g>
+
+  <!-- Street names -->
+
+  <g fill="#c4d1d8"
+
+    font-size="23">
+
+    <text x="760" y="302">
+
+      W 111th St
+
+    </text>
+
+    <text x="1090" y="215">
+
+      Southwest Hwy
+
+    </text>
+
+    <text x="720" y="530">
+
+      Oak Lawn
+
+    </text>
+
+    <text x="300" y="300">
+
+      Chicago Ridge
+
+    </text>
+
+    <text x="1450" y="325">
+
+      S Pulaski Rd
+
+    </text>
+
+    <text x="1020" y="580">
+
+      W 115th St
+
+    </text>
+
+  </g>
+
+  <rect width="1920"
+
+    height="720"
+
+    fill="url(#mapShade)"/>
+
+</g>
+
+<!-- Simulated OEM instrumentation -->
+
+<g id="factory">
+
+  <!-- Outer dial outlines -->
+
+  <g fill="none"
+
+    stroke="url(#dialGlow)"
+
+    stroke-width="5">
+
+    <path d="M735 70L470 80
+
+      Q240 100 130 310
+
+      Q145 495 315 600H735"/>
+
+    <path d="M1185 70L1450 80
+
+      Q1680 100 1790 310
+
+      Q1775 495 1605 600H1185"/>
+
+  </g>
+
+  <!-- Factory-style accent strips -->
+
+  <path class="accent"
+
+    d="M725 86L475 96
+
+      Q255 116 148 312
+
+      Q165 485 325 582H490"/>
+
+  <path class="accent"
+
+    d="M1195 86L1445 96
+
+      Q1665 116 1772 312
+
+      Q1755 485 1595 582H1430"/>
+
+  <!-- Scale tick marks -->
+
+  <g id="leftTicks"
+
+    stroke="#ffffff"
+
+    stroke-width="3"/>
+
+  <g id="rightTicks"
+
+    stroke="#ffffff"
+
+    stroke-width="3"/>
+
+  <!-- Speedometer scale -->
+
+  <g class="scale readout">
+
+    <text x="680" y="130">160</text>
+
+    <text x="510" y="145">140</text>
+
+    <text x="345" y="190">120</text>
+
+    <text x="225" y="265">100</text>
+
+    <text x="170" y="350">80</text>
+
+    <text x="220" y="440">60</text>
+
+    <text x="310" y="525">40</text>
+
+    <text x="450" y="565">20</text>
+
+  </g>
+
+  <!-- Single digital speed readout -->
+
+  <text id="speed"
+
+    x="385" y="370"
+
+    class="readout"
+
+    font-size="110"
+
+    font-weight="bold">0</text>
+
+  <text x="475" y="370"
+
+    class="readout"
+
+    font-size="29">mph</text>
+
+  <!-- Hybrid power / Sport scale -->
+
+  <g class="scale readout">
+
+    <text id="r1" x="1210" y="130">100</text>
+
+    <text id="r2" x="1390" y="145">80</text>
+
+    <text id="r3" x="1550" y="190">60</text>
+
+    <text id="r4" x="1660" y="265">40</text>
+
+    <text id="r5" x="1720" y="350">20</text>
+
+    <text id="r6" x="1680" y="440">0</text>
+
+  </g>
+
+  <text id="powerLabel"
+
+    x="1460" y="540"
+
+    class="readout"
+
+    font-size="26"
+
+    text-anchor="middle">CHARGE</text>
+
+  <text id="powerUnit"
+
+    x="1460" y="190"
+
+    class="readout"
+
+    font-size="23"
+
+    text-anchor="middle">POWER %</text>
+
+  <!-- Gear and hybrid state -->
+
+  <text id="gear"
+
+    x="1450" y="370"
+
+    class="readout"
+
+    font-size="78"
+
+    font-weight="bold"
+
+    text-anchor="middle">P</text>
+
+  <text id="ready"
+
+    x="1450" y="415"
+
+    class="readout"
+
+    font-size="25"
+
+    text-anchor="middle">READY</text>
+
+  <!-- Fuel and battery -->
+
+  <g fill="none"
+
+    stroke="#eee"
+
+    stroke-width="4">
+
+    <path d="M90 440
+
+      Q20 520 110 600H205"/>
+
+    <path d="M1830 440
+
+      Q1900 520 1810 600H1715"/>
+
+  </g>
+
+  <path d="M110 585H195"
+
+    stroke="#ffffff"
+
+    stroke-width="10"/>
+
+  <path d="M1725 585H1780"
+
+    stroke="#63caff"
+
+    stroke-width="10"/>
+
+  <!-- Lower factory information strip -->
+
+  <rect x="0" y="625"
+
+    width="1920" height="95"
+
+    fill="#07090d"
+
+    fill-opacity=".96"/>
+
+  <g fill="#eeeeee" font-size="27">
+
+    <text x="55" y="654">FUEL</text>
+
+    <text x="55" y="690">95 mi</text>
+
+    <text x="360" y="690">
+
+      6:49 pm
+
+    </text>
+
+    <text x="960" y="690"
+
+      text-anchor="middle">
+
+      15,320 mi
+
+    </text>
+
+    <text id="driveMode"
+
+      x="1250" y="690"
+
+      text-anchor="middle">
+
+      HYBRID
+
+    </text>
+
+    <text x="1480" y="690">
+
+      +38°F
+
+    </text>
+
+    <text x="1850" y="654"
+
+      text-anchor="end">
+
+      BATTERY
+
+    </text>
+
+    <text x="1850" y="690"
+
+      text-anchor="end">
+
+      12 mi
+
+    </text>
+
+  </g>
+
+  <!-- Speed limit sign -->
+
+  <rect x="560" y="630"
+
+    width="53" height="68"
+
+    rx="4" fill="#fff"/>
+
+  <g fill="#111"
+
+    text-anchor="middle">
+
+    <text x="586" y="648"
+
+      font-size="12">SPEED</text>
+
+    <text x="586" y="660"
+
+      font-size="12">LIMIT</text>
+
+    <text x="586" y="689"
+
+      font-size="30"
+
+      font-weight="bold">45</text>
+
+  </g>
+
+  <!-- Navigation guidance -->
+
+  <g id="guidance" style="display:none">
+
+    <rect x="760" y="100"
+
+      width="400" height="105"
+
+      rx="8"
+
+      fill="#101820"
+
+      fill-opacity=".96"/>
+
+    <path d="M800 175V130H845
+
+      M830 115L845 130L830 145"
+
+      fill="none"
+
+      stroke="#fff"
+
+      stroke-width="8"/>
+
+    <text x="875" y="143"
+
+      fill="white"
+
+      font-size="29">
+
+      Turn right
+
+    </text>
+
+    <text x="875" y="179"
+
+      fill="#c4d1dc"
+
+      font-size="23">
+
+      0.5 mi
+
+    </text>
+
+  </g>
+
+  <!-- Simulated factory warning -->
+
+  <g id="warning" style="display:none">
+
+    <rect x="610" y="230"
+
+      width="700" height="240"
+
+      rx="10"
+
+      fill="#101010"
+
+      stroke="#ffbd43"
+
+      stroke-width="4"/>
+
+    <text x="960" y="305"
+
+      text-anchor="middle"
+
+      fill="#ffbd43"
+
+      font-size="40">
+
+      Check Control
+
+    </text>
+
+    <text x="960" y="375"
+
+      text-anchor="middle"
+
+      fill="white"
+
+      font-size="32">
+
+      Simulated vehicle warning
+
+    </text>
+
+    <text x="960" y="425"
+
+      text-anchor="middle"
+
+      fill="#aaa"
+
+      font-size="24">
+
+      Navigation suspended
+
+    </text>
 
   </g>
 
 </g>
-
-<rect id="mask" width="1920" height="720"
-
-  fill="url(#shade)"/>
-
-<!-- Simulated factory gauges -->
-
-<g id="factory">
-
-  <path d="M735 65L470 80Q270 90 175 220
-
-    L110 335Q150 490 300 605H735
-
-    L640 580L500 340L640 100Z"
-
-    fill="url(#gaugeFill)"/>
-
-  <path d="M1185 65L1450 80Q1650 90 1745 220
-
-    L1810 335Q1770 490 1620 605H1185
-
-    L1280 580L1420 340L1280 100Z"
-
-    fill="url(#gaugeFill)"/>
-
-  <g fill="none" stroke="#eee" stroke-width="5">
-
-    <path d="M735 65L470 80Q270 90 175 220
-
-      L110 335Q150 490 300 605H735"/>
-
-    <path d="M1185 65L1450 80Q1650 90 1745 220
-
-      L1810 335Q1770 490 1620 605H1185"/>
-
-  </g>
-
-  <path class="accent"
-
-    d="M720 83L475 98Q285 110 190 235
-
-    L130 335Q170 480 310 585H470"/>
-
-  <path class="accent"
-
-    d="M1200 83L1445 98Q1635 110 1730 235
-
-    L1790 335Q1750 480 1610 585H1450"/>
-
-  <g class="label">
-
-    <text x="680" y="120">160</text>
-
-    <text x="490" y="135">120</text>
-
-    <text x="330" y="185">80</text>
-
-    <text x="220" y="265">60</text>
-
-    <text x="145" y="350">40</text>
-
-    <text x="200" y="445">20</text>
-
-    <text x="310" y="550">10</text>
-
-    <text x="460" y="580">0 mph</text>
-
-  </g>
-
-  <path d="M390 330H680"
-
-    stroke="#eee" stroke-width="4"/>
-
-  <text x="410" y="420" fill="white"
-
-    font-size="100" font-weight="bold">0</text>
-
-  <text x="485" y="420" class="label">mph</text>
-
-  <g class="label">
-
-    <text id="r1" x="1210" y="120">100</text>
-
-    <text id="r2" x="1400" y="135">80</text>
-
-    <text id="r3" x="1550" y="185">60</text>
-
-    <text id="r4" x="1680" y="265">40</text>
-
-    <text id="r5" x="1730" y="350">20</text>
-
-    <text id="r6" x="1690" y="420">0</text>
-
-    <text id="r7" x="1470" y="580">Power %</text>
-
-  </g>
-
-  <!-- BC display -->
-
-  <g fill="white" text-anchor="middle">
-
-    <text id="bcTitle" x="1430" y="285"
-
-      font-size="31">HYBRID</text>
-
-    <text id="bcValue" x="1430" y="355"
-
-      font-size="48">P</text>
-
-    <text id="bcExtra" x="1430" y="410"
-
-      font-size="25">Electric range</text>
-
-  </g>
-
-  <!-- Fuel and battery gauges -->
-
-  <g fill="none" stroke="#eee" stroke-width="4">
-
-    <path d="M95 440Q25 510 110 605H200"/>
-
-    <path d="M1825 440Q1895 510 1810 605H1720"/>
-
-  </g>
-
-  <g fill="#eee" font-size="27">
-
-    <text x="55" y="640">FUEL</text>
-
-    <text x="55" y="675">95 mi</text>
-
-    <text x="390" y="675">4:40 pm</text>
-
-    <text id="driveMode" x="1180" y="675">HYBRID</text>
-
-    <text x="1450" y="675">+58°F</text>
-
-    <text x="1730" y="640">BATTERY</text>
-
-    <text x="1730" y="675">1 mi</text>
-
-  </g>
-
-  <rect x="550" y="615" width="55" height="65"
-
-    rx="3" fill="#eee"/>
-
-  <text x="577" y="637" fill="#222"
-
-    font-size="13" text-anchor="middle">SPEED</text>
-
-  <text x="577" y="667" fill="#222"
-
-    font-size="30" text-anchor="middle">55</text>
-
-  <g id="guidance" style="display:none">
-
-    <rect x="710" y="310" width="500" height="110"
-
-      rx="8" fill="#15191e" stroke="#777"/>
-
-    <text x="745" y="355" fill="white"
-
-      font-size="34">Turn right</text>
-
-    <text x="745" y="395" fill="white"
-
-      font-size="27">US-12 East - 5.6 mi</text>
-
-  </g>
-
-  <g id="warning" style="display:none">
-
-    <rect x="610" y="245" width="700" height="220"
-
-      rx="12" fill="#141414" stroke="#ffb52e"
-
-      stroke-width="4"/>
-
-    <text x="960" y="320" fill="#ffb52e"
-
-      text-anchor="middle" font-size="38">Check Control</text>
-
-    <text x="960" y="390" fill="white"
-
-      text-anchor="middle" font-size="32">Simulated warning</text>
-
-  </g>
 
 </g>
 
@@ -358,127 +770,283 @@ small {
 
 <div>
 
-  <button onclick="toggleMap()">Toggle Map</button>
+  <button onclick="toggleMap()">
 
-  <button onclick="toggle('mask')">Toggle Mask</button>
+    Toggle Map
 
-  <button onclick="nextBC()">BC Button</button>
+  </button>
 
-  <button onclick="switchMode()">Hybrid / Sport</button>
+  <button onclick="switchMode()">
 
-  <button onclick="toggle('guidance')">Guidance</button>
+    Driving Mode
 
-  <button onclick="toggle('warning')">Test Warning</button>
+  </button>
+
+  <button onclick="switchSpeed()">
+
+    Simulate Driving
+
+  </button>
+
+  <button onclick="toggleRoute()">
+
+    Toggle Route
+
+  </button>
+
+  <button onclick="toggleGuidance()">
+
+    Guidance
+
+  </button>
+
+  <button onclick="toggleWarning()">
+
+    Test Warning
+
+  </button>
+
+  <button onclick="resetPreview()">
+
+    Reset
+
+  </button>
 
 </div>
 
-<p id="status">Hybrid | Standard</p>
+<p id="status">
 
-<small>Offline simulation only. Vehicle rendering disabled.</small>
+  HYBRID | Fullscreen concept
+
+</p>
+
+<small>
+
+  Offline visual simulation only.
+
+  All gauges and navigation are simulated.
+
+  Vehicle rendering disabled.
+
+</small>
 
 <script>
 
-let sport = false;
+"use strict";
 
-let bcIndex = 0;
+const el = id => document.getElementById(id);
 
 const modes = [
 
-  ["Standard", "HYBRID", "P", "Electric range"],
+  {
 
-  ["Media", "MEDIA", "GS VOL 2", "Feid"],
+    name: "HYBRID",
 
-  ["G-Force", "G-FORCE", "0.0 g", "Acceleration"],
+    color: "#63caff",
 
-  ["Trip Data", "TRIP DATA", "15320 mi", "Individual"],
+    scale: ["100","80","60","40","20","0"],
 
-  ["Fuel Economy", "EFFICIENCY", "29.8 mpg", "Average"],
+    unit: "POWER %",
 
-  ["Sport Displays", "SPORT DISPLAY", "0 hp", "0 lb-ft"]
+    lower: "CHARGE"
+
+  },
+
+  {
+
+    name: "ELECTRIC",
+
+    color: "#46aaff",
+
+    scale: ["100","80","60","40","20","0"],
+
+    unit: "POWER %",
+
+    lower: "CHARGE"
+
+  },
+
+  {
+
+    name: "SPORT",
+
+    color: "#ff3548",
+
+    scale: ["7","6","5","4","3","2"],
+
+    unit: "RPM x1000",
+
+    lower: "RPM"
+
+  }
 
 ];
 
-function el(id) {
+let modeIndex = 0;
 
-  return document.getElementById(id);
+let mapEnabled = true;
 
-}
+let warningActive = false;
 
-function toggle(id) {
+let guidanceActive = false;
 
-  const item = el(id);
+let routeEnabled = true;
 
-  item.style.display =
+let driving = false;
 
-    item.style.display === "none" ? "" : "none";
+function updateDisplay() {
+
+  const mode = modes[modeIndex];
+
+  el("map").style.display =
+
+    mapEnabled && !warningActive
+
+    ? "" : "none";
+
+  el("warning").style.display =
+
+    warningActive ? "" : "none";
+
+  el("guidance").style.display =
+
+    guidanceActive &&
+
+    mapEnabled &&
+
+    !warningActive
+
+    ? "" : "none";
+
+  el("route").style.display =
+
+    routeEnabled ? "" : "none";
+
+  el("speed").textContent =
+
+    driving ? "45" : "0";
+
+  el("gear").textContent =
+
+    driving ? "D" : "P";
+
+  el("driveMode").textContent =
+
+    mode.name;
+
+  el("powerLabel").textContent =
+
+    mode.lower;
+
+  el("powerUnit").textContent =
+
+    mode.unit;
+
+  document.querySelectorAll(".accent")
+
+    .forEach(item => {
+
+      item.style.stroke = mode.color;
+
+    });
+
+  mode.scale.forEach((value, index) => {
+
+    el("r" + (index + 1)).textContent =
+
+      value;
+
+  });
+
+  el("status").textContent =
+
+    mode.name + " | " +
+
+    (
+
+      warningActive
+
+      ? "Warning — map suspended"
+
+      : mapEnabled
+
+      ? "Fullscreen concept"
+
+      : "Standard cluster simulation"
+
+    );
 
 }
 
 function toggleMap() {
 
-  toggle("map");
+  mapEnabled = !mapEnabled;
 
-}
-
-function updateBC() {
-
-  const mode = modes[bcIndex];
-
-  el("bcTitle").textContent =
-
-    bcIndex === 0 && sport ? "XTRABOOST" : mode[1];
-
-  el("bcValue").textContent = mode[2];
-
-  el("bcExtra").textContent = mode[3];
-
-  el("status").textContent =
-
-    (sport ? "Sport / XtraBoost" : "Hybrid")
-
-    + " | " + mode[0];
-
-}
-
-function nextBC() {
-
-  bcIndex = (bcIndex + 1) % modes.length;
-
-  updateBC();
+  updateDisplay();
 
 }
 
 function switchMode() {
 
-  sport = !sport;
+  modeIndex =
 
-  document.querySelectorAll(".accent").forEach(item => {
+    (modeIndex + 1) % modes.length;
 
-    item.style.stroke =
-
-      sport ? "#ff3344" : "#55cfff";
-
-  });
-
-  const scale = sport
-
-    ? ["7", "6", "5", "4", "3", "2", "RPM x1000"]
-
-    : ["100", "80", "60", "40", "20", "0", "Power %"];
-
-  scale.forEach((value, i) => {
-
-    el("r" + (i + 1)).textContent = value;
-
-  });
-
-  el("driveMode").textContent =
-
-    sport ? "XTRABOOST" : "HYBRID";
-
-  updateBC();
+  updateDisplay();
 
 }
+
+function switchSpeed() {
+
+  driving = !driving;
+
+  updateDisplay();
+
+}
+
+function toggleRoute() {
+
+  routeEnabled = !routeEnabled;
+
+  updateDisplay();
+
+}
+
+function toggleGuidance() {
+
+  guidanceActive = !guidanceActive;
+
+  updateDisplay();
+
+}
+
+function toggleWarning() {
+
+  warningActive = !warningActive;
+
+  updateDisplay();
+
+}
+
+function resetPreview() {
+
+  modeIndex = 0;
+
+  mapEnabled = true;
+
+  warningActive = false;
+
+  guidanceActive = false;
+
+  routeEnabled = true;
+
+  driving = false;
+
+  updateDisplay();
+
+}
+
+updateDisplay();
 
 </script>
 
