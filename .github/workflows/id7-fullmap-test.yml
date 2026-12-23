@@ -292,6 +292,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_mock_render_server.js
 
+      - name: Check socket client bridge syntax
+        run: node --check native_socket_client_bridge.js
+
+      - name: Check socket client bridge test syntax
+        run: node --check test_native_socket_client_bridge.js
+
+      - name: Load socket client bridge
+        run: node -e "require('./native_socket_client_bridge')"
+
+      - name: Socket client bridge regression tests
+        timeout-minutes: 2
+        run: node test_native_socket_client_bridge.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -358,6 +371,7 @@ jobs:
           echo "Native client bridge regression tests: PASSED"
           echo "Integrated rendering pipeline regression tests: PASSED"
           echo "Mock socket regression tests: PASSED"
+          echo "Socket client bridge regression tests: PASSED"
           echo "Actual BMW rendering service communication verified: NO"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
