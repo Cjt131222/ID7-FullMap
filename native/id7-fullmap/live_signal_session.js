@@ -1,9 +1,11 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.15.0
- * Live Signal Session Foundation
+ * ID7-FullMap v0.15.1
+ * Live Signal Session - Telemetry Continuity Fix
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Internal API version: 0.15.0
  *
  * Offline telemetry session management.
  * No vehicle network connections.
@@ -69,6 +71,7 @@ function createStatistics() {
         warningFallbacks: 0,
         clockErrors: 0,
         sessionGaps: 0,
+        continuityBreaks: 0,
         transitions: 0
     };
 }
@@ -111,6 +114,8 @@ function createSession(options) {
     var transitions = [];
 
     function transition(nextState, nextReason) {
+        nextReason = nextReason || null;
+
         if (
             state === nextState &&
             reason === nextReason
@@ -122,7 +127,7 @@ function createSession(options) {
             timestamp: currentTime,
             from: state,
             to: nextState,
-            reason: nextReason || null
+            reason: nextReason
         });
 
         if (transitions.length > 100) {
@@ -130,7 +135,7 @@ function createSession(options) {
         }
 
         state = nextState;
-        reason = nextReason || null;
+        reason = nextReason;
 
         statistics.transitions++;
     }
@@ -341,6 +346,7 @@ function createSession(options) {
             state: state,
             simulationOnly: true,
             liveTelemetryVerified: false,
+            nativeOutputEnabled: false,
             vehicleOutputAllowed: false
         };
     }
@@ -358,6 +364,83 @@ function createSession(options) {
             lastEvaluation = now;
 
             fallback("session-gap");
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /*
+     * v0.15.1 continuity protection.
+     *
+     * Check the existing required signals
+     * before incoming telemetry can replace
+     * their original timestamps.
+     *
+     * A fresh frame cannot retroactively
+     * establish continuous telemetry health.
+     */
+
+    function checkTelemetryContinuity() {
+        var monitoring =
+            state === STATES.ACTIVE ||
+            state === STATES.RECOVERING;
+
+        if (!monitoring) {
+            return true;
+        }
+
+        var previous = adapter.snapshot();
+
+        if (
+            previous.staleRequired.length > 0 ||
+            previous.missingRequired.length > 0 ||
+            previous.healthy !== true
+        ) {
+            statistics.continuityBreaks++;
+
+            var continuityReason =
+                "telemetry-continuity-lost";
+
+            if (
+                previous.staleRequired.length > 0
+            ) {
+                continuityReason =
+                    "stale-required-signals";
+            } else if (
+                previous.missingRequired.length > 0
+            ) {
+                continuityReason =
+                    "missing-required-signals";
+            } else if (
+                previous.values.warningActive === true
+            ) {
+                continuityReason =
+                    "vehicle-warning";
+            } else if (
+                previous.values.ignitionOn === false
+            ) {
+                continuityReason =
+                    "ignition-off";
+            } else if (
+                previous.values.vehicleReady === false
+            ) {
+                continuityReason =
+                    "vehicle-not-ready";
+            }
+
+            /*
+             * Preserve stored timestamps so
+             * duplicate and out-of-order
+             * rejection remains effective.
+             *
+             * The incoming frame may still
+             * be accepted, but it must not
+             * bypass a new recovery period.
+             */
+
+            fallback(continuityReason);
 
             return false;
         }
@@ -395,6 +478,18 @@ function createSession(options) {
                 "session-gap"
             );
         }
+
+        /*
+         * Critical ordering:
+         *
+         * 1. Check existing telemetry.
+         * 2. Map incoming telemetry.
+         * 3. Validate and store the frame.
+         * 4. Check resulting telemetry.
+         */
+
+        var continuityPreserved =
+            checkTelemetryContinuity();
 
         var mapped = mapper.ingest(frame);
 
@@ -440,17 +535,25 @@ function createSession(options) {
         if (
             snapshot.values.warningActive === true
         ) {
-            statistics.warningFallbacks++;
+            if (
+                state !== STATES.FALLBACK ||
+                reason !== "vehicle-warning"
+            ) {
+                statistics.warningFallbacks++;
+            }
 
             fallback("vehicle-warning");
+
         } else if (
             snapshot.values.ignitionOn === false
         ) {
             fallback("ignition-off");
+
         } else if (
             snapshot.values.vehicleReady === false
         ) {
             fallback("vehicle-not-ready");
+
         } else if (
             snapshot.healthy !== true &&
             (
@@ -467,6 +570,9 @@ function createSession(options) {
 
             signalCount:
                 accepted.signalCount,
+
+            continuityPreserved:
+                continuityPreserved,
 
             state: state,
 
@@ -565,6 +671,13 @@ function createSession(options) {
         if (
             snapshot.staleRequired.length > 0
         ) {
+            if (
+                state === STATES.ACTIVE ||
+                state === STATES.RECOVERING
+            ) {
+                statistics.continuityBreaks++;
+            }
+
             fallback("stale-required-signals");
 
             statistics.fallbackEvaluations++;
@@ -576,6 +689,13 @@ function createSession(options) {
             snapshot.missingRequired.length > 0
         ) {
             recoveryStarted = null;
+
+            if (
+                state === STATES.ACTIVE ||
+                state === STATES.RECOVERING
+            ) {
+                statistics.continuityBreaks++;
+            }
 
             if (
                 state === STATES.ACTIVE ||
