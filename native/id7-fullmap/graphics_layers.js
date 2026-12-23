@@ -1,8 +1,9 @@
 "use strict";
 
 /*
- * ID7-FullMap v0.11.0
+ * ID7-FullMap v0.12.0
  * Graphics Layer Management
+ * Independent Media Layer Integration
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Offline graphics planning only.
@@ -54,27 +55,22 @@ var LAYER_DEFINITIONS = [
 ];
 
 function isObject(value) {
-
     return value !== null &&
         typeof value === "object" &&
         !Array.isArray(value);
 }
 
 function isNumber(value) {
-
     return typeof value === "number" &&
         isFinite(value);
 }
 
 function clone(value) {
-
     return JSON.parse(JSON.stringify(value));
 }
 
 function fullBounds() {
-
     return {
-
         x: 0,
         y: 0,
         width: WIDTH,
@@ -82,39 +78,38 @@ function fullBounds() {
     };
 }
 
+function createStatistics() {
+    return {
+        frames: 0,
+        previewFrames: 0,
+        fallbackFrames: 0,
+        musicMetadataFrames: 0,
+        artworkFrames: 0,
+        metadataOnlyFrames: 0
+    };
+}
+
 function validateBounds(bounds) {
 
     if (!isObject(bounds)) {
-
         return false;
     }
 
     return (
-
         isNumber(bounds.x) &&
-
         isNumber(bounds.y) &&
-
         isNumber(bounds.width) &&
-
         isNumber(bounds.height) &&
-
         bounds.x >= 0 &&
-
         bounds.y >= 0 &&
-
         bounds.width > 0 &&
-
         bounds.height > 0 &&
-
         bounds.x + bounds.width <= WIDTH &&
-
         bounds.y + bounds.height <= HEIGHT
     );
 }
 
 function getDefinitions() {
-
     return clone(LAYER_DEFINITIONS);
 }
 
@@ -149,9 +144,17 @@ function getConfiguration() {
 
         layerCount: LAYER_DEFINITIONS.length,
 
+        independentMediaVisibility: true,
+
+        independentArtworkVisibility: true,
+
         simulationOnly: true,
 
         transparentOverlayRequired: true,
+
+        imageDecodingEnabled: false,
+
+        textureUploadEnabled: false,
 
         factoryLayersManaged: false,
 
@@ -163,7 +166,12 @@ function getConfiguration() {
     };
 }
 
-function createLayer(id, visible, bounds, content) {
+function createLayer(
+    id,
+    visible,
+    bounds,
+    content
+) {
 
     var definition = getDefinition(id);
 
@@ -206,7 +214,6 @@ function createLayer(id, visible, bounds, content) {
 function validateFrame(frame) {
 
     if (!isObject(frame)) {
-
         return false;
     }
 
@@ -325,6 +332,151 @@ function validateFrame(frame) {
     return true;
 }
 
+/*
+ * Independently validate music metadata
+ * and supported placeholder artwork.
+ *
+ * Missing or inconsistent visibility flags
+ * suppress the affected media content.
+ *
+ * They do not suppress valid gauges.
+ */
+
+function resolveMediaLayers(frame) {
+
+    var result = {
+
+        mediaVisible: false,
+
+        musicMetadataVisible: false,
+
+        artworkVisible: false,
+
+        artworkReference: null
+    };
+
+    if (!validateFrame(frame)) {
+        return result;
+    }
+
+    var graphics = frame.graphics;
+
+    var panel = graphics.bcPanel;
+
+    if (
+        graphics.shader.uniforms.u_bcMode !== 1 ||
+
+        !isObject(panel) ||
+
+        panel.visible !== true ||
+
+        !isObject(panel.content) ||
+
+        panel.content.type !== "music" ||
+
+        frame.mediaVisible !== true ||
+
+        frame.musicMetadataVisible !== true ||
+
+        graphics.musicMetadataVisible !== true ||
+
+        panel.content.musicMetadataVisible !== true ||
+
+        !isObject(panel.content.metadata)
+    ) {
+
+        return result;
+    }
+
+    result.mediaVisible = true;
+
+    result.musicMetadataVisible = true;
+
+    if (
+        frame.artworkVisible !== true ||
+
+        graphics.artworkVisible !== true ||
+
+        panel.content.artworkVisible !== true ||
+
+        !isObject(frame.artwork) ||
+
+        frame.artwork.type !== "placeholder" ||
+
+        frame.artwork.reference !==
+            "simulation-artwork-placeholder" ||
+
+        frame.artwork.decoded !== false ||
+
+        frame.artwork.textureUploaded !== false ||
+
+        frame.artwork.simulationOnly !== true ||
+
+        frame.artwork.vehicleOutputAllowed !== false ||
+
+        panel.content.artwork !==
+            frame.artwork.reference
+    ) {
+
+        return result;
+    }
+
+    result.artworkVisible = true;
+
+    result.artworkReference =
+        frame.artwork.reference;
+
+    return result;
+}
+
+/*
+ * Prepare BC content without modifying
+ * the original graphics bridge frame.
+ */
+
+function preparePanelContent(
+    panel,
+    visibility
+) {
+
+    if (!isObject(panel.content)) {
+        return null;
+    }
+
+    var content = clone(panel.content);
+
+    if (content.type !== "music") {
+        return content;
+    }
+
+    content.musicMetadataVisible =
+        visibility.musicMetadataVisible;
+
+    content.artworkVisible =
+        visibility.artworkVisible;
+
+    if (!visibility.musicMetadataVisible) {
+
+        content.metadata = null;
+    }
+
+    if (!visibility.artworkVisible) {
+
+        content.artwork = null;
+    }
+
+    return content;
+}
+
+function isMediaText(command) {
+
+    return isObject(command) &&
+
+        typeof command.id === "string" &&
+
+        command.id.indexOf("media_") === 0;
+}
+
 function createFallback(reason) {
 
     return {
@@ -345,7 +497,23 @@ function createFallback(reason) {
 
         customDisplayVisible: false,
 
+        navigationVisible: false,
+
+        gaugesVisible: false,
+
+        mediaVisible: false,
+
+        musicMetadataVisible: false,
+
+        artworkVisible: false,
+
+        extendedTelemetry: null,
+
         simulationOnly: true,
+
+        factoryLayersManaged: false,
+
+        factoryPriorityVerified: false,
 
         nativeOutputEnabled: false,
 
@@ -372,10 +540,17 @@ function createLayerPlan(frame) {
 
     var layers = [];
 
-    function add(id, visible, bounds, content) {
+    var visibility =
+        resolveMediaLayers(frame);
+
+    function add(
+        id,
+        visible,
+        bounds,
+        content
+    ) {
 
         var layer = createLayer(
-
             id,
             visible,
             bounds,
@@ -383,7 +558,6 @@ function createLayerPlan(frame) {
         );
 
         if (!layer) {
-
             return false;
         }
 
@@ -393,10 +567,9 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Navigation map.
+     * Layer 1: Navigation map.
      *
-     * Geometry describes the proposed offline
-     * map area, not a verified BMW surface.
+     * Proposed offline geometry only.
      */
 
     var mapVisible =
@@ -433,7 +606,7 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Custom gauge shader.
+     * Layer 2: Custom gauge shader.
      */
 
     if (!add(
@@ -460,7 +633,10 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * BC information panel.
+     * Layer 3: BC information panel.
+     *
+     * Music metadata remains independent
+     * of the album artwork layer.
      */
 
     var panel = graphics.bcPanel;
@@ -480,6 +656,11 @@ function createLayerPlan(frame) {
 
         graphics.shader.uniforms.u_bcMode !== 0;
 
+    var panelContent = preparePanelContent(
+        panel,
+        visibility
+    );
+
     if (!add(
 
         "bc_panel",
@@ -491,7 +672,7 @@ function createLayerPlan(frame) {
         {
             mode: panel.mode,
 
-            content: panel.content
+            content: panelContent
         }
 
     )) {
@@ -502,25 +683,18 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Album artwork.
+     * Layer 4: Independent album artwork.
      *
-     * Only placeholder references are prepared.
-     * Actual image decoding remains disabled.
+     * Hidden artwork always has null content.
+     * Only supported simulated placeholders
+     * may produce a visible artwork layer.
      */
 
     var artworkVisible =
 
         panelVisible &&
 
-        graphics.shader.uniforms.u_bcMode === 1 &&
-
-        frame.mediaVisible === true &&
-
-        isObject(frame.artwork) &&
-
-        frame.artwork.type === "placeholder" &&
-
-        typeof frame.artwork.reference === "string";
+        visibility.artworkVisible === true;
 
     if (!add(
 
@@ -537,12 +711,16 @@ function createLayerPlan(frame) {
 
         {
             reference: artworkVisible
-                ? frame.artwork.reference
+                ? visibility.artworkReference
                 : null,
 
             decoded: false,
 
-            textureUploaded: false
+            textureUploaded: false,
+
+            simulationOnly: true,
+
+            vehicleOutputAllowed: false
         }
 
     )) {
@@ -553,7 +731,7 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Bottom status bar.
+     * Layer 5: Bottom status bar.
      */
 
     if (!add(
@@ -581,7 +759,15 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Dynamic text commands.
+     * Layer 6: Dynamic text.
+     *
+     * Music text remains visible when
+     * artwork is disabled.
+     *
+     * Unavailable music metadata removes
+     * media-specific text commands.
+     *
+     * Compact ePOWER is preserved.
      */
 
     if (!Array.isArray(graphics.text)) {
@@ -610,7 +796,17 @@ function createLayerPlan(frame) {
             );
         }
 
-        textCommands.push(clone(command));
+        if (
+            !visibility.musicMetadataVisible &&
+            isMediaText(command)
+        ) {
+
+            continue;
+        }
+
+        textCommands.push(
+            clone(command)
+        );
     }
 
     if (!add(
@@ -633,9 +829,7 @@ function createLayerPlan(frame) {
     }
 
     /*
-     * Navigation guidance.
-     *
-     * Reserved for simulated guidance.
+     * Layer 7: Navigation guidance.
      */
 
     var guidanceVisible =
@@ -709,6 +903,24 @@ function createLayerPlan(frame) {
 
         customDisplayVisible: true,
 
+        navigationVisible: mapVisible,
+
+        gaugesVisible: true,
+
+        mediaVisible:
+            visibility.mediaVisible,
+
+        musicMetadataVisible:
+            visibility.musicMetadataVisible,
+
+        artworkVisible:
+            artworkVisible,
+
+        extendedTelemetry:
+            isObject(frame.extendedTelemetry)
+                ? clone(frame.extendedTelemetry)
+                : null,
+
         simulationOnly: true,
 
         factoryLayersManaged: false,
@@ -729,14 +941,7 @@ function createLayerPlan(frame) {
 
 function createManager() {
 
-    var statistics = {
-
-        frames: 0,
-
-        previewFrames: 0,
-
-        fallbackFrames: 0
-    };
+    var statistics = createStatistics();
 
     function update(frame) {
 
@@ -764,6 +969,24 @@ function createManager() {
             statistics.fallbackFrames++;
         }
 
+        if (plan.musicMetadataVisible) {
+
+            statistics.musicMetadataFrames++;
+        }
+
+        if (plan.artworkVisible) {
+
+            statistics.artworkFrames++;
+        }
+
+        if (
+            plan.musicMetadataVisible &&
+            !plan.artworkVisible
+        ) {
+
+            statistics.metadataOnlyFrames++;
+        }
+
         return plan;
     }
 
@@ -774,14 +997,7 @@ function createManager() {
 
     function reset() {
 
-        statistics = {
-
-            frames: 0,
-
-            previewFrames: 0,
-
-            fallbackFrames: 0
-        };
+        statistics = createStatistics();
     }
 
     return {
@@ -813,6 +1029,12 @@ module.exports = {
 
     validateFrame: validateFrame,
 
+    resolveMediaLayers:
+        resolveMediaLayers,
+
+    preparePanelContent:
+        preparePanelContent,
+
     createLayer: createLayer,
 
     createLayerPlan: createLayerPlan,
@@ -825,7 +1047,7 @@ module.exports = {
 };
 
 /*
- * Offline self-tests.
+ * Standalone offline regression tests.
  */
 
 if (require.main === module) {
@@ -846,15 +1068,23 @@ if (require.main === module) {
 
     var now = 1000;
 
+    function clock() {
+        return now;
+    }
+
     var bridge = bridgeModule.createBridge({
 
-        clock: function() {
-
-            return now;
-        }
+        clock: clock
     });
 
     var manager = createManager();
+
+    function render() {
+
+        return manager.update(
+            bridge.renderFrame()
+        );
+    }
 
     function refresh() {
 
@@ -884,10 +1114,7 @@ if (require.main === module) {
 
         bridge.reportConnection(true);
 
-        return manager.update(
-
-            bridge.renderFrame()
-        );
+        return render();
     }
 
     function recover() {
@@ -921,29 +1148,415 @@ if (require.main === module) {
         return null;
     }
 
+    function findText(plan, id) {
+
+        var layer = findLayer(
+            plan,
+            "dynamic_text"
+        );
+
+        if (!layer ||
+            !layer.visible ||
+            !layer.content ||
+            !Array.isArray(
+                layer.content.commands
+            )) {
+
+            return null;
+        }
+
+        var commands =
+            layer.content.commands;
+
+        for (
+            var i = 0;
+            i < commands.length;
+            i++
+        ) {
+
+            if (commands[i].id === id) {
+
+                return commands[i];
+            }
+        }
+
+        return null;
+    }
+
+    function assertLayerSafety(plan) {
+
+        assert.strictEqual(
+            plan.layers.length,
+            7
+        );
+
+        var visibleCount = 0;
+
+        for (
+            var i = 0;
+            i < plan.layers.length;
+            i++
+        ) {
+
+            var layer = plan.layers[i];
+
+            assert.strictEqual(
+                validateBounds(layer.bounds),
+                true
+            );
+
+            assert.strictEqual(
+                layer.exclusive,
+                false
+            );
+
+            assert.strictEqual(
+                layer.transparent,
+                true
+            );
+
+            assert.strictEqual(
+                layer.simulationOnly,
+                true
+            );
+
+            assert.strictEqual(
+                layer.nativeOutputEnabled,
+                false
+            );
+
+            assert.strictEqual(
+                layer.vehicleOutputAllowed,
+                false
+            );
+
+            if (layer.visible) {
+
+                visibleCount++;
+
+            } else {
+
+                assert.strictEqual(
+                    layer.content,
+                    null
+                );
+            }
+
+            if (i > 0) {
+
+                assert.ok(
+
+                    layer.z >
+
+                    plan.layers[i - 1].z
+                );
+            }
+        }
+
+        assert.strictEqual(
+            plan.visibleLayerCount,
+            visibleCount
+        );
+
+        assert.strictEqual(
+            plan.factoryPriorityVerified,
+            false
+        );
+
+        assert.strictEqual(
+            plan.vehicleOutputAllowed,
+            false
+        );
+    }
+
+    function assertHiddenMedia(plan) {
+
+        assert.strictEqual(
+            plan.mediaVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.musicMetadataVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.artworkVisible,
+            false
+        );
+
+        var artwork = findLayer(
+            plan,
+            "album_artwork"
+        );
+
+        assert.strictEqual(
+            artwork.visible,
+            false
+        );
+
+        assert.strictEqual(
+            artwork.content,
+            null
+        );
+
+        assert.strictEqual(
+            findText(plan, "media_title"),
+            null
+        );
+
+        assert.strictEqual(
+            findText(plan, "media_artist"),
+            null
+        );
+    }
+
+    function assertFallback(plan) {
+
+        assert.strictEqual(
+            plan.customDisplayVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.layers.length,
+            0
+        );
+
+        assert.strictEqual(
+            plan.visibleLayerCount,
+            0
+        );
+
+        assert.strictEqual(
+            plan.navigationVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.gaugesVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.mediaVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.musicMetadataVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.artworkVisible,
+            false
+        );
+
+        assert.strictEqual(
+            plan.extendedTelemetry,
+            null
+        );
+
+        assert.strictEqual(
+            plan.factoryFallbackRequired,
+            true
+        );
+
+        assert.strictEqual(
+            plan.factoryFallbackVerified,
+            false
+        );
+
+        assert.strictEqual(
+            plan.factoryFallbackExecuted,
+            false
+        );
+
+        assert.strictEqual(
+            plan.vehicleOutputAllowed,
+            false
+        );
+    }
+
+    function assertMusic(plan, artworkEnabled) {
+
+        assert.strictEqual(
+            plan.customDisplayVisible,
+            true
+        );
+
+        assert.strictEqual(
+            plan.mediaVisible,
+            true
+        );
+
+        assert.strictEqual(
+            plan.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            plan.artworkVisible,
+            artworkEnabled
+        );
+
+        var panel = findLayer(
+            plan,
+            "bc_panel"
+        );
+
+        var artwork = findLayer(
+            plan,
+            "album_artwork"
+        );
+
+        assert.strictEqual(
+            panel.visible,
+            true
+        );
+
+        var content =
+            panel.content.content;
+
+        assert.strictEqual(
+            content.type,
+            "music"
+        );
+
+        assert.strictEqual(
+            content.musicMetadataVisible,
+            true
+        );
+
+        assert.strictEqual(
+            content.artworkVisible,
+            artworkEnabled
+        );
+
+        assert.strictEqual(
+            content.metadata.title,
+            "Midnight Drive"
+        );
+
+        assert.strictEqual(
+            content.metadata.artist,
+            "Night Avenue"
+        );
+
+        assert.strictEqual(
+            content.metadata.album,
+            "After Dark"
+        );
+
+        assert.ok(
+            findText(plan, "media_title")
+        );
+
+        assert.ok(
+            findText(plan, "media_artist")
+        );
+
+        assert.ok(
+            findText(plan, "media_elapsed")
+        );
+
+        assert.ok(
+            findText(plan, "media_duration")
+        );
+
+        assert.ok(
+            findText(plan, "compact_power")
+        );
+
+        assert.strictEqual(
+            artwork.visible,
+            artworkEnabled
+        );
+
+        if (artworkEnabled) {
+
+            assert.strictEqual(
+
+                artwork.content.reference,
+
+                "simulation-artwork-placeholder"
+            );
+
+            assert.strictEqual(
+                artwork.content.decoded,
+                false
+            );
+
+            assert.strictEqual(
+                artwork.content.textureUploaded,
+                false
+            );
+
+            assert.strictEqual(
+                artwork.bounds.width,
+                200
+            );
+
+            assert.strictEqual(
+                artwork.bounds.height,
+                200
+            );
+
+        } else {
+
+            assert.strictEqual(
+                artwork.content,
+                null
+            );
+
+            assert.strictEqual(
+                content.artwork,
+                null
+            );
+        }
+
+        assertLayerSafety(plan);
+    }
+
     console.log("");
 
     console.log(
-        "ID7-FullMap v0.11.0 Graphics Layers"
+        "================================"
+    );
+
+    console.log(
+        "ID7-FullMap v0.12.0"
+    );
+
+    console.log(
+        "Independent Media Layer Integration"
+    );
+
+    console.log(
+        "Module compatibility: " + VERSION
     );
 
     console.log(
         "Node.js runtime: " + process.version
     );
 
+    console.log(
+        "================================"
+    );
+
+    /*
+     * Layer definitions and geometry.
+     */
+
     assert.strictEqual(
-
         getDefinitions().length,
-
         7
     );
 
-    console.log("PASS: Seven graphics layers");
-
     assert.strictEqual(
-
         validateBounds(fullBounds()),
-
         true
     );
 
@@ -975,62 +1588,48 @@ if (require.main === module) {
         false
     );
 
-    console.log("PASS: Layer bounds validation");
-
-    var plan = manager.update(
-
-        bridge.renderFrame()
-    );
-
     assert.strictEqual(
 
-        plan.customDisplayVisible,
+        validateBounds({
+
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 100
+
+        }),
 
         false
     );
 
-    assert.strictEqual(
-
-        plan.layers.length,
-
-        0
+    console.log(
+        "PASS: Layer definitions and bounds"
     );
 
-    console.log("PASS: Initial protected state");
+    /*
+     * Initial protected state.
+     */
+
+    var plan = render();
+
+    assertFallback(plan);
+
+    console.log(
+        "PASS: Initial protected state"
+    );
+
+    /*
+     * Controlled recovery.
+     */
 
     plan = recover();
 
     assert.strictEqual(
-
         plan.customDisplayVisible,
-
         true
     );
 
-    assert.strictEqual(
-
-        plan.layers.length,
-
-        7
-    );
-
-    console.log("PASS: Graphics layer generation");
-
-    for (
-        var i = 1;
-        i < plan.layers.length;
-        i++
-    ) {
-
-        assert.ok(
-
-            plan.layers[i].z >
-
-            plan.layers[i - 1].z
-        );
-    }
-
-    console.log("PASS: Graphics drawing order");
+    assertLayerSafety(plan);
 
     assert.strictEqual(
 
@@ -1062,72 +1661,161 @@ if (require.main === module) {
         true
     );
 
-    console.log("PASS: Standard display layers");
+    console.log(
+        "PASS: Standard graphics layers"
+    );
 
-    bridge.setBCMode(1);
+    /*
+     * Preserve extended telemetry.
+     */
 
-    plan = manager.update(
-
-        bridge.renderFrame()
+    assert.strictEqual(
+        plan.extendedTelemetry.gLong,
+        0.12
     );
 
     assert.strictEqual(
+        plan.extendedTelemetry.gLat,
+        0.08
+    );
+
+    assert.strictEqual(
+        plan.extendedTelemetry.tripKm,
+        38.5
+    );
+
+    assert.strictEqual(
+        plan.extendedTelemetry.electricPowerKw,
+        28
+    );
+
+    assert.strictEqual(
+        plan.extendedTelemetry.torqueNm,
+        180
+    );
+
+    assert.strictEqual(
+        plan.extendedTelemetry.rpm,
+        1650
+    );
+
+    console.log(
+        "PASS: Extended telemetry propagation"
+    );
+
+    /*
+     * Music with artwork enabled.
+     */
+
+    bridge.setBCMode(1);
+
+    bridge.setArtworkEnabled(true);
+
+    plan = render();
+
+    assertMusic(plan, true);
+
+    var originalMetadata = clone(
 
         findLayer(
             plan,
             "bc_panel"
-        ).visible,
-
-        true
+        ).content.content.metadata
     );
 
-    assert.strictEqual(
+    var originalVisibleCount =
+        plan.visibleLayerCount;
+
+    console.log(
+        "PASS: Music and artwork layers"
+    );
+
+    /*
+     * Disable only album artwork.
+     */
+
+    bridge.setArtworkEnabled(false);
+
+    plan = render();
+
+    assertMusic(plan, false);
+
+    assert.deepStrictEqual(
 
         findLayer(
             plan,
-            "album_artwork"
-        ).visible,
+            "bc_panel"
+        ).content.content.metadata,
 
-        true
+        originalMetadata
     );
 
-    console.log("PASS: Music display layers");
+    assert.strictEqual(
+        plan.visibleLayerCount,
+        originalVisibleCount - 1
+    );
+
+    console.log(
+        "PASS: Independent artwork disable"
+    );
+
+    /*
+     * Restore artwork without losing
+     * current music metadata.
+     */
+
+    bridge.setArtworkEnabled(true);
+
+    plan = render();
+
+    assertMusic(plan, true);
+
+    assert.deepStrictEqual(
+
+        findLayer(
+            plan,
+            "bc_panel"
+        ).content.content.metadata,
+
+        originalMetadata
+    );
+
+    console.log(
+        "PASS: Independent artwork restoration"
+    );
+
+    /*
+     * Preserve artwork preference when
+     * changing BC modes.
+     */
+
+    bridge.setArtworkEnabled(false);
 
     bridge.setBCMode(0);
 
-    plan = manager.update(
+    plan = render();
 
-        bridge.renderFrame()
+    assertHiddenMedia(plan);
+
+    bridge.setBCMode(1);
+
+    plan = render();
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Artwork preference persistence"
     );
 
-    assert.strictEqual(
-
-        findLayer(
-            plan,
-            "album_artwork"
-        ).visible,
-
-        false
-    );
-
-    assert.strictEqual(
-
-        findLayer(
-            plan,
-            "album_artwork"
-        ).content,
-
-        null
-    );
-
-    console.log("PASS: Hidden artwork cleared");
+    /*
+     * Navigation visibility is independent.
+     */
 
     bridge.setNavigationEnabled(false);
 
-    plan = manager.update(
+    plan = render();
 
-        bridge.renderFrame()
-    );
+    assertMusic(plan, false);
 
     assert.strictEqual(
 
@@ -1151,7 +1839,18 @@ if (require.main === module) {
 
     bridge.setNavigationEnabled(true);
 
-    console.log("PASS: Independent map visibility");
+    plan = render();
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Independent map visibility"
+    );
+
+    /*
+     * All five themes, six BC modes
+     * and two artwork preferences.
+     */
 
     var combinations = 0;
 
@@ -1163,68 +1862,254 @@ if (require.main === module) {
 
             bridge.setBCMode(mode);
 
-            plan = manager.update(
+            for (var art = 0; art < 2; art++) {
 
-                bridge.renderFrame()
-            );
+                bridge.setArtworkEnabled(
+                    art === 1
+                );
 
-            assert.strictEqual(
+                plan = render();
 
-                plan.customDisplayVisible,
+                assert.strictEqual(
+                    plan.customDisplayVisible,
+                    true
+                );
 
-                true
-            );
+                var gauge = findLayer(
+                    plan,
+                    "gauge_overlay"
+                );
 
-            var gauge = findLayer(
+                assert.strictEqual(
 
-                plan,
+                    gauge.content.uniforms.u_theme,
 
-                "gauge_overlay"
-            );
+                    theme
+                );
 
-            assert.strictEqual(
+                assert.strictEqual(
 
-                gauge.content.uniforms.u_theme,
+                    gauge.content.uniforms.u_bcMode,
 
-                theme
-            );
+                    mode
+                );
 
-            assert.strictEqual(
+                assertLayerSafety(plan);
 
-                gauge.content.uniforms.u_bcMode,
+                if (mode === 1) {
 
-                mode
-            );
+                    assertMusic(
+                        plan,
+                        art === 1
+                    );
 
-            assert.strictEqual(
+                } else {
 
-                plan.vehicleOutputAllowed,
+                    assertHiddenMedia(plan);
+                }
 
-                false
-            );
-
-            combinations++;
+                combinations++;
+            }
         }
     }
 
-    assert.strictEqual(combinations, 30);
+    assert.strictEqual(
+        combinations,
+        60
+    );
 
-    console.log("PASS: All 30 layer combinations");
+    console.log(
+        "PASS: All 60 layer combinations"
+    );
+
+    /*
+     * Reject inconsistent artwork flags
+     * without losing valid metadata.
+     */
+
+    bridge.setBCMode(1);
+
+    bridge.setArtworkEnabled(true);
 
     var invalid = bridge.renderFrame();
+
+    invalid.artworkVisible = false;
+
+    plan = manager.update(invalid);
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Inconsistent artwork suppression"
+    );
+
+    /*
+     * Reject unsupported artwork references.
+     */
+
+    invalid = bridge.renderFrame();
+
+    invalid.artwork.reference =
+        "unsupported-image-reference";
+
+    plan = manager.update(invalid);
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Unsupported artwork isolation"
+    );
+
+    /*
+     * Reject unprotected artwork claims.
+     */
+
+    invalid = bridge.renderFrame();
+
+    invalid.artwork.vehicleOutputAllowed = true;
+
+    plan = manager.update(invalid);
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Artwork output restrictions"
+    );
+
+    /*
+     * Missing metadata suppresses music
+     * content but preserves compact ePOWER.
+     */
+
+    invalid = bridge.renderFrame();
+
+    invalid.musicMetadataVisible = false;
+
+    plan = manager.update(invalid);
+
+    assertHiddenMedia(plan);
+
+    assert.strictEqual(
+
+        findLayer(
+            plan,
+            "bc_panel"
+        ).content.content.metadata,
+
+        null
+    );
+
+    assert.ok(
+        findText(plan, "compact_power")
+    );
+
+    console.log(
+        "PASS: Independent compact ePOWER"
+    );
+
+    /*
+     * Layer preparation must not modify
+     * the original bridge frame.
+     */
+
+    var sourceFrame = bridge.renderFrame();
+
+    var originalFrame = clone(sourceFrame);
+
+    manager.update(sourceFrame);
+
+    assert.deepStrictEqual(
+        sourceFrame,
+        originalFrame
+    );
+
+    console.log(
+        "PASS: Immutable source graphics"
+    );
+
+    /*
+     * Media expiration while vehicle
+     * telemetry remains healthy.
+     */
+
+    for (
+        var stale = 0;
+        stale < 61;
+        stale++
+    ) {
+
+        now += 250;
+
+        assert.strictEqual(
+
+            bridge.ingestVehicle(
+
+                vehicle.createTestFrame(now)
+
+            ).accepted,
+
+            true
+        );
+
+        bridge.reportRenderer(true);
+
+        bridge.reportConnection(true);
+
+        plan = render();
+    }
+
+    assert.strictEqual(
+        plan.customDisplayVisible,
+        true
+    );
+
+    assert.strictEqual(
+        plan.gaugesVisible,
+        true
+    );
+
+    assert.strictEqual(
+        plan.navigationVisible,
+        true
+    );
+
+    assertHiddenMedia(plan);
+
+    assert.ok(
+        findText(plan, "compact_power")
+    );
+
+    console.log(
+        "PASS: Stale media layer suppression"
+    );
+
+    plan = refresh();
+
+    assertMusic(plan, true);
+
+    console.log(
+        "PASS: Media layer recovery"
+    );
+
+    /*
+     * Reject unsafe graphics frames.
+     */
+
+    invalid = bridge.renderFrame();
 
     invalid.vehicleOutputAllowed = true;
 
     plan = manager.update(invalid);
 
-    assert.strictEqual(
+    assertFallback(plan);
 
-        plan.layers.length,
-
-        0
+    console.log(
+        "PASS: Unsafe frame rejection"
     );
 
-    console.log("PASS: Unsafe frame rejection");
+    /*
+     * Reject invalid shader uniforms.
+     */
 
     invalid = bridge.renderFrame();
 
@@ -1232,127 +2117,284 @@ if (require.main === module) {
 
     plan = manager.update(invalid);
 
-    assert.strictEqual(
+    assertFallback(plan);
 
-        plan.layers.length,
-
-        0
+    console.log(
+        "PASS: Invalid shader uniforms"
     );
 
-    console.log("PASS: Invalid shader uniforms");
+    /*
+     * Reject unprotected text commands.
+     */
 
-    var warning = vehicle.createTestFrame(now);
+    invalid = bridge.renderFrame();
+
+    invalid.graphics.text.push({
+
+        id: "invalid_text",
+
+        text: "INVALID",
+
+        vehicleOutput: true
+    });
+
+    plan = manager.update(invalid);
+
+    assertFallback(plan);
+
+    console.log(
+        "PASS: Unprotected text rejection"
+    );
+
+    /*
+     * Warning suppression.
+     */
+
+    var warning =
+        vehicle.createTestFrame(now);
 
     warning.values.warningActive = true;
 
     bridge.ingestVehicle(warning);
 
-    plan = manager.update(
+    plan = render();
 
-        bridge.renderFrame()
+    assertFallback(plan);
+
+    console.log(
+        "PASS: Warning layer suppression"
     );
-
-    assert.strictEqual(
-
-        plan.layers.length,
-
-        0
-    );
-
-    assert.strictEqual(
-
-        plan.customDisplayVisible,
-
-        false
-    );
-
-    console.log("PASS: Warning layer suppression");
 
     plan = recover();
 
-    assert.strictEqual(
+    assertMusic(plan, true);
 
-        plan.customDisplayVisible,
-
-        true
+    console.log(
+        "PASS: Controlled layer recovery"
     );
 
-    console.log("PASS: Controlled layer recovery");
+    /*
+     * Renderer failure.
+     */
+
+    bridge.reportRenderer(false);
+
+    plan = render();
+
+    assertFallback(plan);
+
+    plan = recover();
+
+    assertMusic(plan, true);
+
+    console.log(
+        "PASS: Renderer failure suppression"
+    );
+
+    /*
+     * Connection failure.
+     */
 
     bridge.reportConnection(false);
 
-    plan = manager.update(
+    plan = render();
 
-        bridge.renderFrame()
-    );
-
-    assert.strictEqual(
-
-        plan.layers.length,
-
-        0
-    );
-
-    console.log("PASS: Connection loss suppression");
+    assertFallback(plan);
 
     plan = recover();
 
-    for (
-        var j = 0;
-        j < plan.layers.length;
-        j++
-    ) {
+    assertMusic(plan, true);
 
-        assert.strictEqual(
+    console.log(
+        "PASS: Connection loss suppression"
+    );
 
-            plan.layers[j].exclusive,
+    /*
+     * Stale vehicle telemetry.
+     */
 
-            false
-        );
+    now += 600;
 
-        assert.strictEqual(
+    plan = render();
 
-            plan.layers[j].vehicleOutputAllowed,
+    assertFallback(plan);
 
-            false
-        );
+    plan = recover();
 
-        assert.strictEqual(
+    assertMusic(plan, true);
 
-            plan.layers[j].nativeOutputEnabled,
+    console.log(
+        "PASS: Stale vehicle data suppression"
+    );
 
-            false
-        );
-    }
+    /*
+     * Artwork preference survives recovery.
+     */
+
+    bridge.setArtworkEnabled(false);
+
+    plan = render();
+
+    assertMusic(plan, false);
+
+    bridge.reportRenderer(false);
+
+    plan = render();
+
+    assertFallback(plan);
+
+    plan = recover();
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Artwork preference after recovery"
+    );
+
+    /*
+     * Manual disable and re-enable.
+     */
+
+    bridge.setEnabled(false);
+
+    plan = render();
+
+    assertFallback(plan);
+
+    bridge.setEnabled(true);
+
+    plan = recover();
 
     assert.strictEqual(
+        plan.customDisplayVisible,
+        true
+    );
 
-        plan.factoryPriorityVerified,
+    assertHiddenMedia(plan);
 
-        false
+    bridge.setBCMode(1);
+
+    plan = render();
+
+    assertMusic(plan, false);
+
+    console.log(
+        "PASS: Controlled manual re-enable"
+    );
+
+    /*
+     * Verify layer statistics.
+     */
+
+    var stats = manager.getStatistics();
+
+    assert.ok(
+        stats.musicMetadataFrames > 0
+    );
+
+    assert.ok(
+        stats.artworkFrames > 0
+    );
+
+    assert.ok(
+        stats.metadataOnlyFrames > 0
     );
 
     assert.strictEqual(
 
+        stats.musicMetadataFrames,
+
+        stats.artworkFrames +
+            stats.metadataOnlyFrames
+    );
+
+    assert.strictEqual(
+
+        stats.frames,
+
+        stats.previewFrames +
+            stats.fallbackFrames
+    );
+
+    console.log(
+        "PASS: Independent layer statistics"
+    );
+
+    /*
+     * Final vehicle output restrictions.
+     */
+
+    assertLayerSafety(plan);
+
+    assert.strictEqual(
         canRenderOnVehicle(),
-
         false
     );
 
-    console.log("PASS: Vehicle output restrictions");
+    assert.strictEqual(
+        plan.nativeOutputEnabled,
+        false
+    );
+
+    assert.strictEqual(
+        plan.factoryFallbackVerified,
+        false
+    );
+
+    assert.strictEqual(
+        plan.factoryFallbackExecuted,
+        false
+    );
+
+    console.log(
+        "PASS: Vehicle output restrictions"
+    );
+
+    /*
+     * Reset layer manager.
+     */
 
     manager.reset();
 
+    stats = manager.getStatistics();
+
     assert.strictEqual(
-
-        manager.getStatistics().frames,
-
+        stats.frames,
         0
     );
 
-    console.log("PASS: Layer manager reset");
+    assert.strictEqual(
+        stats.musicMetadataFrames,
+        0
+    );
+
+    assert.strictEqual(
+        stats.artworkFrames,
+        0
+    );
+
+    assert.strictEqual(
+        stats.metadataOnlyFrames,
+        0
+    );
+
+    console.log(
+        "PASS: Layer manager reset"
+    );
 
     console.log("");
+
+    console.log(
+        "================================"
+    );
+
+    console.log(
+        "GRAPHICS LAYER SUMMARY"
+    );
+
+    console.log(
+        "================================"
+    );
 
     console.log("Graphics layers: 7");
 
@@ -1360,13 +2402,25 @@ if (require.main === module) {
 
     console.log("BC modes: 6");
 
-    console.log("Graphics combinations: 30");
+    console.log("Graphics combinations: 60");
+
+    console.log("Extended telemetry: ENABLED");
+
+    console.log("Independent metadata: ENABLED");
+
+    console.log("Independent artwork: ENABLED");
+
+    console.log("Image decoding: DISABLED");
+
+    console.log("Texture uploads: DISABLED");
 
     console.log("Native output: DISABLED");
 
     console.log("Vehicle rendering: DISABLED");
 
     console.log("Factory priority: UNVERIFIED");
+
+    console.log("Factory fallback: UNVERIFIED");
 
     console.log("RESULT: PASS");
 }
