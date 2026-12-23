@@ -234,6 +234,22 @@ jobs:
         run: node test_live_media.js
 
       # =====================================
+      # DISPLAY PIPELINE v0.15.4
+      # =====================================
+
+      - name: Display pipeline bridge syntax
+        run: node --check display_pipeline_bridge.js
+
+      - name: Display pipeline test syntax
+        run: node --check test_display_pipeline.js
+
+      - name: Load display pipeline bridge
+        run: node -e "require('./display_pipeline_bridge')"
+
+      - name: Display pipeline regression tests
+        run: node test_display_pipeline.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -254,7 +270,6 @@ jobs:
           {
             printf '#version 100\n'
             printf 'precision mediump float;\n'
-
             cat fullmap_mask.glsl
             printf '\n'
             printf 'void main() {\n'
@@ -262,7 +277,6 @@ jobs:
             printf '    float alpha = fullmapMask(uv);\n'
             printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
             printf '}\n'
-
           } > /tmp/fullmap-protected.frag
 
           glslangValidator -S frag \
@@ -278,7 +292,6 @@ jobs:
           {
             printf '#version 100\n'
             printf 'precision mediump float;\n'
-
             cat fullmap_mask.glsl
             printf '\n'
             printf 'void main() {\n'
@@ -286,7 +299,6 @@ jobs:
             printf '    float alpha = previewMask(uv);\n'
             printf '    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);\n'
             printf '}\n'
-
           } > /tmp/fullmap-preview.frag
 
           glslangValidator -S frag \
@@ -337,7 +349,7 @@ jobs:
       - name: Test completion summary
         run: |
           echo "======================================"
-          echo "ID7-FullMap v0.15.2"
+          echo "ID7-FullMap v0.15.4"
           echo "Node.js ${{ matrix.node-version }}"
           echo "======================================"
           echo "Foundation tests: PASSED"
@@ -350,6 +362,7 @@ jobs:
           echo "Navigation preference tests: PASSED"
           echo "Live signal regression tests: PASSED"
           echo "Live media regression tests: PASSED"
+          echo "Display pipeline regression tests: PASSED"
           echo "======================================"
           echo "Simulation only: YES"
           echo "Live navigation video verified: NO"
