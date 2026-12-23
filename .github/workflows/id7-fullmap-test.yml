@@ -14,7 +14,15 @@ permissions:
 
 jobs:
   test:
+    name: Node.js ${{ matrix.node-version }}
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - '22'
+          - '8.16.2'
 
     steps:
       - name: Checkout repository
@@ -23,7 +31,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify Node.js runtime
+        run: node --version
 
       - name: Validate fullscreen layout
         run: node native/id7-fullmap/fullmap.js
@@ -61,16 +72,32 @@ jobs:
       - name: Run vehicle integration tests
         run: node native/id7-fullmap/test_vehicle.js
 
+      - name: Validate read-only vehicle adapter
+        run: node native/id7-fullmap/vehicle_adapter.js
+
+      - name: Validate BC button adapter
+        run: node native/id7-fullmap/bc_adapter.js
+
+      - name: Validate media and artwork adapter
+        run: node native/id7-fullmap/media_adapter.js
+
+      - name: Validate renderer adapter
+        run: node native/id7-fullmap/renderer_adapter.js
+
+      - name: Run combined adapter integration tests
+        run: node native/id7-fullmap/test_adapters.js
+
       - name: Install GLSL shader compiler
+        if: matrix.node-version == '22'
         run: |
           sudo apt-get update
           sudo apt-get install -y glslang-tools
           glslangValidator --version
 
       - name: Prepare mask shader compilation
+        if: matrix.node-version == '22'
         run: |
           mkdir -p /tmp/id7-fullmap
-
           {
             echo '#version 100'
             cat native/id7-fullmap/fullmap_mask.glsl
@@ -92,7 +119,6 @@ jobs:
             cat native/id7-fullmap/fullmap_mask.glsl
 
             cat <<'EOF'
-
           varying vec2 v_uv;
 
           void main()
@@ -104,16 +130,19 @@ jobs:
           } > /tmp/id7-fullmap/production.frag
 
       - name: Compile preview mask shader
+        if: matrix.node-version == '22'
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/preview.frag
           echo "PASS: Preview shader compilation"
 
       - name: Compile protected mask shader
+        if: matrix.node-version == '22'
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/production.frag
           echo "PASS: Protected shader compilation"
 
       - name: Prepare native gauge shaders
+        if: matrix.node-version == '22'
         run: |
           {
             echo '#version 100'
@@ -129,11 +158,13 @@ jobs:
             /tmp/id7-fullmap/native-preview.frag
 
       - name: Compile native preview gauge shader
+        if: matrix.node-version == '22'
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/native-preview.frag
           echo "PASS: Native preview gauge shader"
 
       - name: Compile protected native gauge shader
+        if: matrix.node-version == '22'
         run: |
           glslangValidator -S frag /tmp/id7-fullmap/native-protected.frag
           echo "PASS: Protected native gauge shader"
@@ -141,20 +172,34 @@ jobs:
       - name: Final validation summary
         run: |
           echo "================================"
-          echo "ID7-FullMap v0.9.0"
-          echo "Vehicle Data Foundation"
+          echo "ID7-FullMap v0.10.0"
+          echo "Offline Adapter Foundation"
           echo "================================"
+          echo "Node.js runtime: $(node --version)"
           echo "PASS: Offline foundation validation"
-          echo "PASS: Native shader compilation"
           echo "PASS: Vehicle signal validation"
           echo "PASS: BMW 530e vehicle profile"
           echo "PASS: Media and artwork validation"
           echo "PASS: Safety guard validation"
           echo "PASS: Vehicle integration tests"
+          echo "PASS: Vehicle adapter tests"
+          echo "PASS: BC button adapter tests"
+          echo "PASS: Media adapter tests"
+          echo "PASS: Renderer adapter tests"
+          echo "PASS: Combined integration tests"
+
+          if [ "${{ matrix.node-version }}" = "22" ]; then
+            echo "PASS: All four shader compilation checks"
+          fi
+
           echo "Gauge themes: 5"
           echo "BC modes: 6"
           echo "Theme and BC combinations: 30"
-          echo "Vehicle connection: DISABLED"
+          echo "Live vehicle connection: DISABLED"
+          echo "Live BC input: DISABLED"
+          echo "Live CarPlay: DISABLED"
+          echo "Live Bluetooth: DISABLED"
+          echo "Native output: DISABLED"
           echo "Vehicle rendering: DISABLED"
           echo "Factory fallback: UNVERIFIED"
           echo "RESULT: PASS"
