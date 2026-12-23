@@ -1,13 +1,11 @@
-name: Deploy ID7 FullMap Preview
+name: ID7 FullMap Preview
 
 on:
   push:
     branches:
       - Fullscreen-dev
     paths:
-      - 'native/id7-fullmap/preview.html'
-      - 'native/id7-fullmap/native_preview.html'
-      - 'native/id7-fullmap/native_gauges.glsl'
+      - 'native/id7-fullmap/**'
       - '.github/workflows/id7-fullmap-preview.yml'
 
   workflow_dispatch:
@@ -33,36 +31,103 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Configure Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare previews
+      - name: Prepare preview directory
+        shell: bash
         run: |
+          set -euo pipefail
+
+          SOURCE="native/id7-fullmap"
+
           mkdir -p site
 
-          cp native/id7-fullmap/preview.html site/index.html
+          cp "$SOURCE/preview.html" site/index.html
 
-          cp native/id7-fullmap/native_preview.html site/native_preview.html
+          cp "$SOURCE/native_preview.html" site/
 
-          cp native/id7-fullmap/native_gauges.glsl site/native_gauges.glsl
+          cp "$SOURCE/runtime_preview.html" site/
 
-      - name: Validate deployment files
+          cp "$SOURCE/runtime_browser.js" site/
+
+          cp "$SOURCE/native_gauges.glsl" site/
+
+          MODULES=(
+            native_themes.js
+            native_fonts.js
+            native_renderer.js
+            vehicle_signals.js
+            vehicle_profile.js
+            media_signals.js
+            vehicle_guard.js
+            vehicle_adapter.js
+            bc_adapter.js
+            media_adapter.js
+            renderer_adapter.js
+            graphics_bridge.js
+            graphics_layers.js
+            graphics_session.js
+          )
+
+          for MODULE in "${MODULES[@]}"; do
+            cp "$SOURCE/$MODULE" site/
+          done
+
+          touch site/.nojekyll
+
+      - name: Validate preview files
+        shell: bash
         run: |
-          test -s site/index.html
-          test -s site/native_preview.html
-          test -s site/native_gauges.glsl
+          set -euo pipefail
 
-          echo "PASS: Original preview"
-          echo "PASS: Native WebGL preview"
-          echo "PASS: Native gauge shader"
+          REQUIRED_FILES=(
+            index.html
+            native_preview.html
+            runtime_preview.html
+            runtime_browser.js
+            native_gauges.glsl
+            native_themes.js
+            native_fonts.js
+            native_renderer.js
+            vehicle_signals.js
+            vehicle_profile.js
+            media_signals.js
+            vehicle_guard.js
+            vehicle_adapter.js
+            bc_adapter.js
+            media_adapter.js
+            renderer_adapter.js
+            graphics_bridge.js
+            graphics_layers.js
+            graphics_session.js
+          )
 
-          ls -lh site
+          for FILE in "${REQUIRED_FILES[@]}"; do
+            if [ ! -s "site/$FILE" ]; then
+              echo "ERROR: Missing or empty file: $FILE"
+              exit 1
+            fi
 
-      - name: Upload preview
+            echo "PASS: $FILE"
+          done
+
+          echo ""
+          echo "All 19 required files verified."
+          echo "Original preview: INCLUDED"
+          echo "Native preview: INCLUDED"
+          echo "Runtime preview: INCLUDED"
+          echo "Runtime modules: 14"
+          echo "GLSL shader: INCLUDED"
+          echo "Simulation only: YES"
+
+          ls -lh site/
+
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
-      - name: Deploy preview
+      - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
