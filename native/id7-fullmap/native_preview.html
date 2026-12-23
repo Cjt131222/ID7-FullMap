@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+<title>ID7-FullMap v0.8.0</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #080c12;
+    color: #f5f8ff;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 18px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 22px;
+}
+
+header p {
+    color: #8fa4b8;
+    font-size: 12px;
+}
+
+#cluster {
+    position: relative;
+    width: 100%;
+    max-width: 1920px;
+    aspect-ratio: 8 / 3;
+    margin: auto;
+    background: #101820;
+    overflow: hidden;
+    border: 1px solid #344453;
+    border-radius: 12px;
+}
+
+#map,
+#gpu,
+#overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#map {
+    z-index: 1;
+}
+
+#gpu {
+    z-index: 2;
+    pointer-events: none;
+}
+
+#overlay {
+    z-index: 3;
+    pointer-events: none;
+}
+
+.controls {
+    max-width: 1100px;
+    margin: 18px auto;
+    padding: 0 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+button, select {
+    background: #17222f;
+    color: #f5f8ff;
+    border: 1px solid #35495c;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+}
+
+button:active {
+    background: #304b63;
+}
+
+#status {
+    text-align: center;
+    font-size: 12px;
+    color: #8fa4b8;
+    padding: 12px;
+}
+
+#status.error {
+    color: #ff7777;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    font-size: 11px;
+    color: #78899a;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>ID7-FullMap v0.8.0</h1>
+    <p>WebGL Native Graphics Preview</p>
+</header>
+
+<div id="cluster">
+    <canvas id="map"
+        width="1920" height="720"></canvas>
+
+    <canvas id="gpu"
+        width="1920" height="720"></canvas>
+
+    <canvas id="overlay"
+        width="1920" height="720"></canvas>
+</div>
+
+<div class="controls">
+
+    <select id="theme">
+        <option value="0">Luxury Hybrid</option>
+        <option value="1">Minimalist FullMap</option>
+        <option value="2">Modern BMW</option>
+        <option value="3">Classic Digital</option>
+        <option value="4">Executive FullView</option>
+    </select>
+
+    <button id="bc">BC: Standard</button>
+
+    <button id="drive">HYBRID</button>
+
+    <button id="day">Day / Night</button>
+
+    <button id="mapToggle">Toggle Map</button>
+
+    <button id="guidance">Guidance</button>
+
+    <button id="warning">Test Warning</button>
+
+    <select id="accent">
+        <option value="auto">Automatic Accent</option>
+        <option value="#69c8ff">Ice Blue</option>
+        <option value="#ffffff">White</option>
+        <option value="#ff5555">Red</option>
+        <option value="#55e6a1">Green</option>
+    </select>
+
+    <button id="previous">Previous Song</button>
+
+    <button id="play">Pause / Play</button>
+
+    <button id="next">Next Song</button>
+
+    <button id="reset">Reset</button>
+
+</div>
+
+<div id="status">Initializing WebGL...</div>
+
+<footer>
+    Offline simulation only.
+    No vehicle connection or live telemetry.
+</footer>
+
+<script>
+"use strict";
+
+var W = 1920;
+var H = 720;
+
+var mapCanvas = document.getElementById("map");
+var gpuCanvas = document.getElementById("gpu");
+var overlayCanvas = document.getElementById("overlay");
+
+var mapCtx = mapCanvas.getContext("2d");
+var ctx = overlayCanvas.getContext("2d");
+
+var statusBox = document.getElementById("status");
+
+var gl = gpuCanvas.getContext("webgl", {
+    alpha: true,
+    premultipliedAlpha: false,
+    antialias: false
+});
+
+var program = null;
+var uniforms = {};
+var buffer = null;
+
+var BC = [
+    "Standard",
+    "Music",
+    "G-Force",
+    "Trip Data",
+    "Fuel Economy",
+    "Sport Displays"
+];
+
+var TRACKS = [
+    {
+        title: "Midnight Drive",
+        artist: "Night Avenue",
+        album: "After Dark",
+        duration: 200,
+        colors: ["#071c42", "#9966ff"]
+    },
+    {
+        title: "City Lights",
+        artist: "Blue Horizon",
+        album: "Nightfall",
+        duration: 245,
+        colors: ["#062f38", "#55e6d1"]
+    },
+    {
+        title: "Golden Hour",
+        artist: "Pacific Coast",
+        album: "Sunset Sessions",
+        duration: 218,
+        colors: ["#452013", "#ffb34b"]
+    }
+];
+
+function defaultState() {
+    return {
+        theme: 0,
+        bc: 0,
+        drive: "HYBRID",
+        accent: "auto",
+        night: true,
+        map: true,
+        guidance: false,
+        warning: false,
+        speed: 54,
+        power: 42,
+        battery: 67,
+        fuel: 72,
+        track: 0,
+        elapsed: 86,
+        playing: true,
+        tick: 0
+    };
+}
+
+var state = defaultState();
+
+function accentColor() {
+    if (state.accent !== "auto") {
+        return state.accent;
+    }
+
+    if (state.drive === "SPORT") {
+        return "#ff5555";
+    }
+
+    if (state.drive === "ELECTRIC") {
+        return "#55e6d1";
+    }
+
+    return "#69c8ff";
+}
+
+function rgb(hex) {
+    return [
+        parseInt(hex.slice(1,3),16)/255,
+        parseInt(hex.slice(3,5),16)/255,
+        parseInt(hex.slice(5,7),16)/255
+    ];
+}
+
+function text(value, x, y, size, color, weight) {
+    ctx.font =
+        (weight || 400) + " " +
+        size + "px Arial";
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = color || "#f5f8ff";
+    ctx.fillText(String(value), x, y);
+}
+
+function fitText(value, x, y, size, maxWidth, color) {
+    ctx.font = "400 " + size + "px Arial";
+
+    var chars = Array.from(String(value));
+
+    while (
+        chars.length &&
+        ctx.measureText(chars.join("")).width > maxWidth
+    ) {
+        chars.pop();
+    }
+
+    var output = chars.join("");
+
+    if (output !== String(value)) {
+        while (
+            chars.length &&
+            ctx.measureText(chars.join("") + "...").width > maxWidth
+        ) {
+            chars.pop();
+        }
+
+        output = chars.join("") + "...";
+    }
+
+    text(output, x, y, size, color);
+}
+
+function roundedRect(x,y,w,h,r,color) {
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+}
+
+function bar(x,y,w,h,value,color) {
+    ctx.fillStyle = "#354351";
+    ctx.fillRect(x,y,w,h);
+
+    ctx.fillStyle = color;
+    ctx.fillRect(
+        x,y,
+        w*Math.max(0,Math.min(1,value)),
+        h
+    );
+}
+
+function formatTime(seconds) {
+    var m = Math.floor(seconds/60);
+    var s = Math.floor(seconds%60);
+
+    return m + ":" + (s<10?"0":"") + s;
+}
+
+function compileShader(type, source) {
+    var shader = gl.createShader(type);
+
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(
+        shader, gl.COMPILE_STATUS
+    )) {
+        var error = gl.getShaderInfoLog(shader);
+        gl.deleteShader(shader);
+        throw new Error(error);
+    }
+
+    return shader;
+}
+
+async function initializeGPU() {
+
+    if (!gl) {
+        throw new Error("WebGL is unavailable");
+    }
+
+    var response = await fetch(
+        "./native_gauges.glsl",
+        {cache: "no-store"}
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            "Unable to load shader: HTTP " +
+            response.status
+        );
+    }
+
+    var source = await response.text();
+
+    var protectedOutput =
+        "gl_FragColor = protectedGauges(p);";
+
+    if (source.indexOf(protectedOutput) === -1) {
+        throw new Error(
+            "Expected shader entry point missing"
+        );
+    }
+
+    /*
+     * Browser preview only.
+     * Original shader file is not modified.
+     */
+
+    source = source.replace(
+        protectedOutput,
+        "gl_FragColor = previewGauges(p);"
+    );
+
+    if (!/^\s*#version/.test(source)) {
+        source = "#version 100\n" + source;
+    }
+
+    var vertexSource = [
+        "attribute vec2 a_position;",
+        "void main() {",
+        "gl_Position = vec4(a_position,0.0,1.0);",
+        "}"
+    ].join("\n");
+
+    var vertex = compileShader(
+        gl.VERTEX_SHADER,
+        vertexSource
+    );
+
+    var fragment = compileShader(
+        gl.FRAGMENT_SHADER,
+        source
+    );
+
+    program = gl.createProgram();
+
+    gl.attachShader(program,vertex);
+    gl.attachShader(program,fragment);
+    gl.linkProgram(program);
+
+    if (!gl.getProgramParameter(
+        program,gl.LINK_STATUS
+    )) {
+        throw new Error(
+            gl.getProgramInfoLog(program)
+        );
+    }
+
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+
+    gl.useProgram(program);
+
+    buffer = gl.createBuffer();
+
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+
+    gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([
+            -1,-1,
+             1,-1,
+            -1, 1,
+             1, 1
+        ]),
+        gl.STATIC_DRAW
+    );
+
+    var position = gl.getAttribLocation(
+        program,"a_position"
+    );
+
+    gl.enableVertexAttribArray(position);
+
+    gl.vertexAttribPointer(
+        position,2,gl.FLOAT,false,0,0
+    );
+
+    [
+        "u_resolution",
+        "u_speed",
+        "u_power",
+        "u_theme",
+        "u_bcMode",
+        "u_accent"
+    ].forEach(function(name) {
+
+        uniforms[name] =
+            gl.getUniformLocation(program,name);
+    });
+
+    gl.viewport(0,0,W,H);
+
+    statusBox.textContent =
+        "WebGL active | Native GLSL compiled and linked";
+
+    statusBox.style.color = "#55e6a1";
+}
+
+function drawGPU() {
+
+    if (!gl || !program) {
+        return;
+    }
+
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.useProgram(program);
+
+    gl.uniform2f(
+        uniforms.u_resolution,W,H
+    );
+
+    gl.uniform1f(
+        uniforms.u_speed,state.speed
+    );
+
+    gl.uniform1f(
+        uniforms.u_power,state.power
+    );
+
+    gl.uniform1f(
+        uniforms.u_theme,state.theme
+    );
+
+    gl.uniform1f(
+        uniforms.u_bcMode,state.bc
+    );
+
+    gl.uniform3fv(
+        uniforms.u_accent,
+        rgb(accentColor())
+    );
+
+    gl.drawArrays(
+        gl.TRIANGLE_STRIP,0,4
+    );
+}
+
+function road(points,width,color) {
+
+    mapCtx.beginPath();
+
+    mapCtx.moveTo(
+        points[0][0],points[0][1]
+    );
+
+    for(var i=1;i<points.length;i++) {
+        mapCtx.lineTo(
+            points[i][0],points[i][1]
+        );
+    }
+
+    mapCtx.strokeStyle = color;
+    mapCtx.lineWidth = width;
+    mapCtx.lineJoin = "round";
+    mapCtx.lineCap = "round";
+    mapCtx.stroke();
+}
+
+function drawMap() {
+
+    mapCtx.clearRect(0,0,W,H);
+
+    mapCtx.fillStyle = state.night
+        ? "#111c25"
+        : "#b9c5c9";
+
+    mapCtx.fillRect(0,0,W,H);
+
+    if (!state.map || state.warning) {
+        mapCtx.fillStyle = "#080d14";
+        mapCtx.fillRect(0,0,W,H);
+        return;
+    }
+
+    var minor = state.night
+        ? "#263642"
+        : "#e5e9e8";
+
+    var major = state.night
+        ? "#425462"
+        : "#f6f8f7";
+
+    var offset = state.tick * 12 % 150;
+
+    for(var i=-2;i<16;i++) {
+
+        var x = i*150;
+
+        road([
+            [x-180,0],
+            [x+100,650]
+        ],9,minor);
+    }
+
+    for(var j=-1;j<8;j++) {
+
+        var y = j*120+offset;
+
+        road([
+            [0,y],
+            [650,y-50],
+            [1300,y+30],
+            [1920,y-10]
+        ],8,minor);
+    }
+
+    road([
+        [0,500],
+        [650,430],
+        [1100,390],
+        [1920,120]
+    ],25,major);
+
+    road([
+        [760,720],
+        [900,500],
+        [960,320],
+        [1100,180],
+        [1200,0]
+    ],29,major);
+
+    mapCtx.fillStyle = state.night
+        ? "#193a36"
+        : "#8dbd99";
+
+    mapCtx.fillRect(1120,210,190,115);
+    mapCtx.fillRect(620,70,150,100);
+
+    road([
+        [760,720],
+        [900,500],
+        [960,320],
+        [1100,180],
+        [1400,90]
+    ],15,"#358cff");
+
+    mapCtx.font = "22px Arial";
+
+    mapCtx.fillStyle = state.night
+        ? "#a1b5c5"
+        : "#44515a";
+
+    mapCtx.fillText("95th Street",730,260);
+    mapCtx.fillText("Cicero Avenue",1110,420);
+    mapCtx.fillText("Oak Lawn",850,125);
+
+    mapCtx.beginPath();
+    mapCtx.moveTo(960,335);
+    mapCtx.lineTo(937,389);
+    mapCtx.lineTo(960,377);
+    mapCtx.lineTo(983,389);
+    mapCtx.closePath();
+
+    mapCtx.fillStyle = "#ffffff";
+    mapCtx.fill();
+
+    mapCtx.strokeStyle = "#358cff";
+    mapCtx.lineWidth = 5;
+    mapCtx.stroke();
+}
+
+function drawTick(x,y,length,color) {
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+length,y);
+    ctx.stroke();
+}
+
+function drawTicks(right) {
+
+    if(state.theme===1) {
+        return;
+    }
+
+    var mirror = right ? -1 : 1;
+
+    var centerX = right ? 1685 : 235;
+
+    if(state.theme===3) {
+
+        for(var i=0;i<=40;i++) {
+
+            var angle =
+                (135+i*270/40)*Math.PI/180;
+
+            var outer = 184;
+            var inner = i%5===0 ? 166 : 175;
+
+            ctx.strokeStyle = "#b8c7d4";
+            ctx.lineWidth = i%5===0 ? 3 : 1.5;
+
+            ctx.beginPath();
+
+            ctx.moveTo(
+                centerX+mirror*Math.cos(angle)*inner,
+                320+Math.sin(angle)*inner
+            );
+
+            ctx.lineTo(
+                centerX+mirror*Math.cos(angle)*outer,
+                320+Math.sin(angle)*outer
+            );
+
+            ctx.stroke();
+
+            if(i%5===0) {
+
+                var label = right
+                    ? Math.round(i/40*100)
+                    : Math.round(i/40*160);
+
+                text(
+                    label,
+                    centerX+mirror*Math.cos(angle)*145,
+                    327+Math.sin(angle)*145,
+                    19,
+                    "#aab9ca"
+                );
+            }
+        }
+
+        return;
+    }
+
+    for(var j=0;j<9;j++) {
+
+        var y = state.theme===4
+            ? 100+j*55
+            : 105+j*56;
+
+        var x;
+
+        if(state.theme===4) {
+            x=70;
+        } else if(state.theme===2) {
+            x=75+145*Math.abs(y-320)/270;
+        } else {
+            x=75+145*Math.pow(
+                Math.abs(y-320)/270,2
+            );
+        }
+
+        if(right) {
+            x=W-x;
+        }
+
+        drawTick(
+            x,y,mirror*20,"#c3d0dc"
+        );
+
+        var value = right
+            ? Math.round(100-j*12.5)
+            : 160-j*20;
+
+        text(
+            value,
+            x+mirror*48,
+            y+7,
+            19,
+            "#aab9ca"
+        );
+    }
+}
+
+function drawArtwork(track) {
+
+    var x=1585;
+    var y=165;
+    var size=200;
+
+    var gradient = ctx.createLinearGradient(
+        x,y,x+size,y+size
+    );
+
+    gradient.addColorStop(0,track.colors[0]);
+    gradient.addColorStop(1,track.colors[1]);
+
+    roundedRect(x,y,size,size,8,gradient);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 3;
+
+    for(var i=0;i<6;i++) {
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x+100,y+85,
+            18+i*13,
+            0,Math.PI*2
+        );
+
+        ctx.stroke();
+    }
+
+    text(
+        track.album.toUpperCase(),
+        x+100,y+180,16,"#ffffff",600
+    );
+}
+
+function drawBC() {
+
+    if(state.bc===0) {
+        return;
+    }
+
+    roundedRect(
+        1490,100,390,510,24,
+        "rgba(7,12,19,0.95)"
+    );
+
+    text(
+        BC[state.bc].toUpperCase(),
+        1685,140,24,accentColor(),600
+    );
+
+    if(state.bc===1) {
+
+        var track=TRACKS[state.track];
+
+        drawArtwork(track);
+
+        fitText(
+            track.title,
+            1685,405,29,340,"#ffffff"
+        );
+
+        fitText(
+            track.artist,
+            1685,436,23,340,"#aab9ca"
+        );
+
+        fitText(
+            track.album,
+            1685,462,19,340,"#8495a6"
+        );
+
+        bar(
+            1555,490,260,5,
+            state.elapsed/track.duration,
+            accentColor()
+        );
+
+        text(
+            formatTime(state.elapsed),
+            1580,520,19
+        );
+
+        text(
+            formatTime(track.duration),
+            1790,520,19
+        );
+
+    } else if(state.bc===2) {
+
+        ctx.strokeStyle="#536779";
+        ctx.lineWidth=2;
+
+        [55,110].forEach(function(r) {
+            ctx.beginPath();
+            ctx.arc(
+                1685,320,r,0,Math.PI*2
+            );
+            ctx.stroke();
+        });
+
+        ctx.beginPath();
+        ctx.arc(
+            1685+Math.sin(state.tick)*38,
+            320+Math.cos(state.tick)*25,
+            10,0,Math.PI*2
+        );
+
+        ctx.fillStyle=accentColor();
+        ctx.fill();
+
+        text("0.12 G",1685,480,28);
+
+    } else if(state.bc===3) {
+
+        text("Trip distance",1685,235,24);
+        text("23.9 mi",1685,285,44);
+
+        text("Average speed",1685,365,24);
+        text("39 mph",1685,415,44);
+
+    } else if(state.bc===4) {
+
+        text("Average consumption",1685,240,24);
+        text("42.6 MPG",1685,305,42);
+
+        text("Electric driving",1685,390,24);
+        text("64%",1685,450,42);
+
+    } else if(state.bc===5) {
+
+        text("Electric power",1685,240,24);
+
+        text(
+            Math.round(state.power*1.1)+" kW",
+            1685,300,48,accentColor()
+        );
+
+        text("Power demand",1685,390,24);
+
+        text(
+            Math.round(state.power)+"%",
+            1685,450,42
+        );
+    }
+
+    text(
+        Math.round(state.power)+"% ePOWER",
+        1685,566,22,accentColor()
+    );
+
+    bar(
+        1560,582,250,5,
+        state.power/100,
+        accentColor()
+    );
+}
+
+function drawBottom() {
+
+    ctx.fillStyle="#080d14";
+    ctx.fillRect(0,650,W,70);
+
+    ctx.fillStyle="#344453";
+    ctx.fillRect(0,650,W,1);
+
+    text("FUEL RANGE",180,676,17,"#8fa4b8");
+    text("312 mi",180,703,25);
+
+    bar(
+        280,682,135,6,
+        state.fuel/100,
+        "#aab9ca"
+    );
+
+    text("7:16 PM",550,693,26);
+
+    text(
+        "D   "+state.drive,
+        960,695,30,accentColor(),500
+    );
+
+    text("ELECTRIC RANGE",1300,676,17,"#8fa4b8");
+    text("28 mi",1300,703,25);
+
+    ctx.strokeStyle="#55e6d1";
+    ctx.lineWidth=2;
+    ctx.strokeRect(1500,677,65,24);
+
+    ctx.fillStyle="#55e6d1";
+    ctx.fillRect(1567,684,5,10);
+
+    ctx.fillRect(
+        1504,681,
+        57*state.battery/100,16
+    );
+
+    text(
+        state.battery+"%",
+        1630,697,25
+    );
+
+    text("52 F",1800,697,25);
+}
+
+function drawOverlay() {
+
+    ctx.clearRect(0,0,W,H);
+
+    if(state.theme===0 ||
+       state.theme===2 ||
+       state.theme===4) {
+
+        var left=ctx.createLinearGradient(
+            0,0,500,0
+        );
+
+        left.addColorStop(0,"rgba(0,0,0,0.35)");
+        left.addColorStop(1,"rgba(0,0,0,0)");
+
+        ctx.fillStyle=left;
+        ctx.fillRect(0,0,500,650);
+
+        var right=ctx.createLinearGradient(
+            1420,0,1920,0
+        );
+
+        right.addColorStop(0,"rgba(0,0,0,0)");
+        right.addColorStop(1,"rgba(0,0,0,0.35)");
+
+        ctx.fillStyle=right;
+        ctx.fillRect(1420,0,500,650);
+    }
+
+    drawTicks(false);
+
+    text(
+        Math.round(state.speed),
+        235,330,112,"#ffffff",500
+    );
+
+    text("mph",235,378,28,"#aab9ca");
+
+    if(state.bc===0) {
+
+        drawTicks(true);
+
+        text(
+            Math.round(state.power)+"%",
+            1685,330,80,"#ffffff",500
+        );
+
+        text(
+            "ePOWER",
+            1685,375,27,accentColor()
+        );
+    }
+
+    drawBC();
+    drawBottom();
+
+    if(state.guidance && !state.warning) {
+
+        roundedRect(
+            720,30,480,100,18,
+            "rgba(7,12,19,0.94)"
+        );
+
+        text(
+            "TURN RIGHT",
+            960,72,29,"#ffffff",600
+        );
+
+        text(
+            "500 ft",
+            960,109,25,accentColor()
+        );
+    }
+
+    if(state.warning) {
+
+        roundedRect(
+            570,260,780,140,18,
+            "#302619"
+        );
+
+        text(
+            "SIMULATED WARNING",
+            960,315,34,"#ffb34b",600
+        );
+
+        text(
+            "Factory display fallback required",
+            960,360,24,"#ffffff"
+        );
+    }
+
+    text(
+        "SIMULATION",
+        960,635,15,"#aab9ca"
+    );
+}
+
+function nextTrack(direction) {
+
+    state.track = (
+        state.track+direction+TRACKS.length
+    ) % TRACKS.length;
+
+    state.elapsed=0;
+}
+
+function updateButtons() {
+
+    document.getElementById("theme").value =
+        state.theme;
+
+    document.getElementById("accent").value =
+        state.accent;
+
+    document.getElementById("bc").textContent =
+        "BC: "+BC[state.bc];
+
+    document.getElementById("drive").textContent =
+        state.drive;
+}
+
+document.getElementById("theme").onchange =
+function() {
+    state.theme=Number(this.value);
+};
+
+document.getElementById("accent").onchange =
+function() {
+    state.accent=this.value;
+};
+
+document.getElementById("bc").onclick =
+function() {
+    state.bc=(state.bc+1)%BC.length;
+    updateButtons();
+};
+
+document.getElementById("drive").onclick =
+function() {
+
+    var modes=[
+        "HYBRID","ELECTRIC","SPORT"
+    ];
+
+    state.drive=modes[
+        (modes.indexOf(state.drive)+1)%modes.length
+    ];
+
+    updateButtons();
+};
+
+document.getElementById("day").onclick =
+function() {
+    state.night=!state.night;
+};
+
+document.getElementById("mapToggle").onclick =
+function() {
+    state.map=!state.map;
+};
+
+document.getElementById("guidance").onclick =
+function() {
+    state.guidance=!state.guidance;
+};
+
+document.getElementById("warning").onclick =
+function() {
+    state.warning=!state.warning;
+};
+
+document.getElementById("previous").onclick =
+function() {
+    nextTrack(-1);
+};
+
+document.getElementById("next").onclick =
+function() {
+    nextTrack(1);
+};
+
+document.getElementById("play").onclick =
+function() {
+    state.playing=!state.playing;
+};
+
+document.getElementById("reset").onclick =
+function() {
+    state=defaultState();
+    updateButtons();
+};
+
+var lastTime=0;
+
+function animate(now) {
+
+    var delta=lastTime
+        ? Math.min((now-lastTime)/1000,0.1)
+        : 0;
+
+    lastTime=now;
+
+    state.tick+=delta*0.7;
+
+    state.speed=
+        54+25*Math.sin(state.tick);
+
+    state.power=
+        42+28*Math.sin(state.tick+0.8);
+
+    if(state.playing) {
+
+        state.elapsed+=delta;
+
+        if(
+            state.elapsed>=
+            TRACKS[state.track].duration
+        ) {
+            nextTrack(1);
+        }
+    }
+
+    drawMap();
+    drawGPU();
+    drawOverlay();
+
+    requestAnimationFrame(animate);
+}
+
+gpuCanvas.addEventListener(
+    "webglcontextlost",
+    function(event) {
+
+        event.preventDefault();
+        program=null;
+
+        statusBox.textContent =
+            "WebGL context lost";
+
+        statusBox.className="error";
+        statusBox.style.color="";
+    }
+);
+
+gpuCanvas.addEventListener(
+    "webglcontextrestored",
+    function() {
+
+        initializeGPU().catch(showError);
+    }
+);
+
+function showError(error) {
+
+    statusBox.className="error";
+    statusBox.style.color="";
+
+    statusBox.textContent =
+        "GPU initialization failed: "+
+        error.message;
+
+    console.error(error);
+}
+
+updateButtons();
+
+initializeGPU()
+    .then(function() {
+        requestAnimationFrame(animate);
+    })
+    .catch(showError);
+
+</script>
+</body>
+</html>
