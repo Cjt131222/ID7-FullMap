@@ -266,6 +266,22 @@ jobs:
         run: node test_native_render_adapter.js
 
       # =====================================
+      # NATIVE SAFETY GUARD v0.16.0
+      # =====================================
+
+      - name: Native safety guard syntax
+        run: node --check native_safety_guard.js
+
+      - name: Native safety guard test syntax
+        run: node --check test_native_safety_guard.js
+
+      - name: Load native safety guard
+        run: node -e "require('./native_safety_guard')"
+
+      - name: Native safety guard regression tests
+        run: node test_native_safety_guard.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -381,9 +397,11 @@ jobs:
           echo "Display pipeline regression tests: PASSED"
           echo "Native render adapter tests: PASSED"
           echo "Native protocol offline tests: PASSED"
+          echo "Native safety guard tests: PASSED"
           echo "======================================"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
+          echo "Native watchdog hardware verified: NO"
           echo "Live navigation video verified: NO"
           echo "Live CarPlay verified: NO"
           echo "Live vehicle telemetry verified: NO"
