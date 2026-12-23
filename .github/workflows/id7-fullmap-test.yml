@@ -250,6 +250,22 @@ jobs:
         run: node test_display_pipeline.js
 
       # =====================================
+      # NATIVE RENDER INTERFACE v0.16.0
+      # =====================================
+
+      - name: Native render adapter syntax
+        run: node --check native_render_adapter.js
+
+      - name: Native render test syntax
+        run: node --check test_native_render_adapter.js
+
+      - name: Load native render adapter
+        run: node -e "require('./native_render_adapter')"
+
+      - name: Native render protocol and safety tests
+        run: node test_native_render_adapter.js
+
+      # =====================================
       # GLSL SHADER VALIDATION
       # =====================================
 
@@ -349,7 +365,7 @@ jobs:
       - name: Test completion summary
         run: |
           echo "======================================"
-          echo "ID7-FullMap v0.15.4"
+          echo "ID7-FullMap v0.16.0"
           echo "Node.js ${{ matrix.node-version }}"
           echo "======================================"
           echo "Foundation tests: PASSED"
@@ -363,8 +379,11 @@ jobs:
           echo "Live signal regression tests: PASSED"
           echo "Live media regression tests: PASSED"
           echo "Display pipeline regression tests: PASSED"
+          echo "Native render adapter tests: PASSED"
+          echo "Native protocol offline tests: PASSED"
           echo "======================================"
           echo "Simulation only: YES"
+          echo "Native interface hardware verified: NO"
           echo "Live navigation video verified: NO"
           echo "Live CarPlay verified: NO"
           echo "Live vehicle telemetry verified: NO"
