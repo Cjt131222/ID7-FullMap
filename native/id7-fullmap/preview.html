@@ -1,75 +1,71 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>ID7-FullMap v0.5.1</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ID7-FullMap v0.5.2</title>
 <style>
-
 *{box-sizing:border-box}
-
-body{background:#10141c;color:white;font-family:Arial,sans-serif;padding:15px;margin:0}
-
+body{
+background:#10141c;
+color:white;
+font-family:Arial,sans-serif;
+padding:15px;
+margin:0
+}
 main{max-width:1200px;margin:auto}
-
 h2{margin-bottom:5px}
-
 p{color:#aab9ca}
-
-svg{width:100%;background:#080d15;border:1px solid #526477;border-radius:16px}
-
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
-
-button,select{background:#222d3b;color:white;border:1px solid #536477;border-radius:8px;padding:12px;font-size:15px}
-
+svg{
+width:100%;
+display:block;
+background:#080d15;
+border:1px solid #526477;
+border-radius:16px
+}
+.controls{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin:15px 0
+}
+button,select{
+background:#222d3b;
+color:white;
+border:1px solid #536477;
+border-radius:8px;
+padding:12px;
+font-size:15px
+}
+button.active{
+background:#174363;
+border-color:#69c8ff
+}
 small{color:#aab9ca}
-
 </style>
-
 </head>
-
 <body>
-
 <main>
 
-<h2>ID7-FullMap v0.5.1</h2>
-
-<p>Multi-Theme Edition | BMW 530e</p>
+<h2>ID7-FullMap v0.5.2</h2>
+<p>Integrated Media Edition | BMW 530e</p>
 
 <div class="controls">
 
 <select id="theme">
-
 <option>Luxury Hybrid</option>
-
 <option>Minimalist FullMap</option>
-
 <option>Modern BMW</option>
-
 <option>Classic Digital</option>
-
 <option>Executive FullView</option>
-
 </select>
 
 <select id="accent">
-
 <option value="auto">Driving mode colors</option>
-
 <option value="#69c8ff">Ice blue</option>
-
 <option value="#ffffff">White</option>
-
 <option value="#ff5555">Red</option>
-
 <option value="#55e6a1">Green</option>
-
 </select>
 
 </div>
@@ -79,19 +75,18 @@ small{color:#aab9ca}
 <defs>
 
 <linearGradient id="left">
-
 <stop stop-color="#080d15"/>
-
 <stop offset="1" stop-color="#080d15" stop-opacity="0"/>
-
 </linearGradient>
 
 <linearGradient id="right">
-
 <stop stop-color="#080d15" stop-opacity="0"/>
-
 <stop offset="1" stop-color="#080d15"/>
+</linearGradient>
 
+<linearGradient id="mediaShade" x2="0" y2="1">
+<stop stop-color="#192433"/>
+<stop offset="1" stop-color="#080d15"/>
 </linearGradient>
 
 </defs>
@@ -106,63 +101,85 @@ small{color:#aab9ca}
 
 <g id="route">
 
-<path d="M960 650 V380 L1110 230 V0" stroke="#278cff" stroke-width="20" fill="none"/>
+<path d="M960 650 V380 L1110 230 V0"
+stroke="#102c59" stroke-width="34" fill="none"/>
 
-<circle cx="960" cy="460" r="28" fill="#278cff" stroke="white" stroke-width="4"/>
+<path d="M960 650 V380 L1110 230 V0"
+stroke="#278cff" stroke-width="20" fill="none"/>
 
-<path d="M960 438 l-15 35 15 -9 15 9Z" fill="white"/>
+<circle cx="960" cy="460" r="28"
+fill="#278cff" stroke="white" stroke-width="4"/>
+
+<path d="M960 438 l-15 35 15 -9 15 9Z"
+fill="white"/>
 
 </g>
-
 </g>
 
 <g id="gauges"></g>
 
 <g fill="white" text-anchor="middle">
 
-<text id="speed" x="235" y="340" font-size="110">54</text>
+<text id="speed" x="235" y="340"
+font-size="110">54</text>
 
-<text x="235" y="385" font-size="30">mph</text>
+<text x="235" y="385"
+font-size="30">mph</text>
 
-<text id="power" x="1685" y="340" font-size="76">32%</text>
+<g id="standardPower">
 
-<text id="powerlabel" x="1685" y="390" font-size="28">ePOWER</text>
+<text id="power" x="1685" y="340"
+font-size="76">32%</text>
+
+<text id="powerlabel" x="1685" y="390"
+font-size="28">ePOWER</text>
 
 </g>
+
+</g>
+
+<g id="rightBC"></g>
 
 <g id="guidance">
 
-<rect x="700" y="35" width="520" height="100" rx="15" fill="#080d15" stroke="#708399"/>
+<rect x="700" y="35" width="520" height="100"
+rx="15" fill="#080d15" stroke="#708399"/>
 
-<text x="960" y="100" fill="white" font-size="40" text-anchor="middle">0.8 mi - W 95th St</text>
+<text x="960" y="100" fill="white"
+font-size="40" text-anchor="middle">
+0.8 mi - W 95th St
+</text>
 
 </g>
 
-<g id="bc"></g>
-
-<rect y="650" width="1920" height="70" fill="#080d15"/>
+<rect y="650" width="1920" height="70"
+fill="#080d15"/>
 
 <g fill="white" font-size="30" text-anchor="middle">
 
 <text x="210" y="695">Fuel 312 mi</text>
-
 <text x="520" y="695">7:16 PM</text>
-
 <text id="mode" x="960" y="695">D - HYBRID</text>
-
 <text x="1350" y="695">Electric 18 mi</text>
-
 <text x="1720" y="695">Battery 67%</text>
 
 </g>
 
 <g id="warning" visibility="hidden">
 
-<rect x="570" y="260" width="780" height="140" rx="18" fill="#26170c" stroke="#ffb34b" stroke-width="4"/>
+<rect x="570" y="260" width="780" height="140"
+rx="18" fill="#26170c"
+stroke="#ffb34b" stroke-width="4"/>
 
-<text x="960" y="320" text-anchor="middle" fill="#ffca75" font-size="38">Simulated Check Control</text>
+<text x="960" y="320" text-anchor="middle"
+fill="#ffca75" font-size="38">
+Simulated Check Control
+</text>
 
-<text x="960" y="365" text-anchor="middle" fill="white" font-size="27">No vehicle connected</text>
+<text x="960" y="365" text-anchor="middle"
+fill="white" font-size="27">
+No vehicle connected
+</text>
 
 </g>
 
@@ -171,104 +188,145 @@ small{color:#aab9ca}
 <div class="controls">
 
 <button id="drive">Simulate driving</button>
-
 <button id="modebtn">Driving mode</button>
-
 <button id="bcbtn">BC button</button>
-
 <button id="mapbtn">Toggle map</button>
-
 <button id="routebtn">Toggle route</button>
-
 <button id="guidebtn">Guidance</button>
-
 <button id="daybtn">Day / night</button>
-
 <button id="warnbtn">Test warning</button>
-
 <button id="reset">Reset</button>
+
+</div>
+
+<div class="controls" id="mediaControls">
+
+<button id="previous">Previous song</button>
+<button id="play">Pause music</button>
+<button id="next">Next song</button>
 
 </div>
 
 <p id="status">Loading preview...</p>
 
-<small>Offline simulation only. No live vehicle data or native cluster rendering.</small>
+<small>
+Offline simulation only. Sample album artwork and fictional tracks.
+No live CarPlay data or native cluster rendering.
+</small>
 
 </main>
 
 <script>
-
 (function(){
 
 function el(id){
-
 return document.getElementById(id);
-
 }
 
-var modes=["HYBRID","ELECTRIC","SPORT"];
+var modes=[
+"HYBRID",
+"ELECTRIC",
+"SPORT"
+];
 
-var cards=["Standard","Media","G-Force","Trip Data","Fuel Economy","Sport Displays"];
+var cards=[
+"Standard",
+"Music",
+"G-Force",
+"Trip Data",
+"Fuel Economy",
+"Sport Displays"
+];
 
-var values=["","Media - Demo track","G-Force - 0.12 g","Trip - 24.8 mi","Consumption - 38 mpg","Sport - Simulated power"];
+var tracks=[
+{
+title:"Midnight Drive",
+artist:"Night Avenue",
+album:"After Dark",
+duration:200,
+color:"#8c293e",
+color2:"#e48765"
+},
+{
+title:"City Lights",
+artist:"Blue Horizon",
+album:"Nightfall",
+duration:245,
+color:"#173c85",
+color2:"#55caff"
+},
+{
+title:"Golden Hour",
+artist:"Pacific Coast",
+album:"Sunset Sessions",
+duration:218,
+color:"#a86a24",
+color2:"#ffe09a"
+}
+];
 
 var speed=54;
-
 var power=32;
-
 var mode=0;
-
 var bc=0;
-
 var map=true;
-
 var route=true;
-
 var guide=true;
-
 var day=false;
-
 var warn=false;
-
 var driving=false;
-
 var tick=0;
 
+var track=0;
+var elapsed=86;
+var playing=true;
+
 function text(x,y,t,size,color){
-
-return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="middle">'+t+'</text>';
-
+return '<text x="'+x+'" y="'+y+
+'" font-size="'+size+'" fill="'+color+
+'" text-anchor="middle">'+t+'</text>';
 }
 
 function line(d,color,width){
-
-return '<path d="'+d+'" stroke="'+color+'" stroke-width="'+width+'" fill="none" stroke-linecap="round"/>';
-
+return '<path d="'+d+'" stroke="'+color+
+'" stroke-width="'+width+
+'" fill="none" stroke-linecap="round"/>';
 }
 
 function progress(d,value,color){
-
-return '<path d="'+d+'" pathLength="100" stroke="'+color+'" stroke-width="10" fill="none" stroke-dasharray="'+value+' 100"/>';
-
+return '<path d="'+d+
+'" pathLength="100" stroke="'+color+
+'" stroke-width="10" fill="none" stroke-dasharray="'+
+value+' 100"/>';
 }
 
 function visible(id,v){
+el(id).setAttribute(
+"visibility",
+v?"visible":"hidden"
+);
+}
 
-el(id).setAttribute("visibility",v?"visible":"hidden");
-
+function formatTime(seconds){
+var m=Math.floor(seconds/60);
+var s=Math.floor(seconds%60);
+return m+":"+(s<10?"0":"")+s;
 }
 
 function roads(){
 
 var h="";
-
 var i;
 
 for(i=-8;i<15;i++){
 
 var x=i*180;
 
-h+=line("M"+x+" 650 L"+(960+(x-960)*0.55)+" 0",day?"#ffffff":"#536675",12);
+h+=line(
+"M"+x+" 650 L"+(960+(x-960)*0.55)+" 0",
+day?"#ffffff":"#536675",
+12
+);
 
 }
 
@@ -276,49 +334,66 @@ for(i=0;i<7;i++){
 
 var y=45+i*i*16;
 
-h+=line("M0 "+y+" H1920",day?"#ffffff":"#536675",10);
+h+=line(
+"M0 "+y+" H1920",
+day?"#ffffff":"#536675",
+10
+);
 
 }
 
 for(i=0;i<35;i++){
 
 var bx=(i*137)%1800+30;
-
 var by=(i*83)%550+35;
 
-h+='<rect x="'+bx+'" y="'+by+'" width="48" height="25" fill="'+(day?"#a6b9b0":"#284459")+'"/>';
+h+='<rect x="'+bx+'" y="'+by+
+'" width="48" height="25" fill="'+
+(day?"#a6b9b0":"#284459")+'"/>';
 
 }
 
-h+=text(1230,230,"W 95th St",24,day?"#23313c":"#ffffff");
+h+=text(
+1230,230,"W 95th St",24,
+day?"#23313c":"#ffffff"
+);
 
-h+=text(700,410,"W 96th St",24,day?"#23313c":"#ffffff");
+h+=text(
+700,410,"W 96th St",24,
+day?"#23313c":"#ffffff"
+);
 
 el("roads").innerHTML=h;
 
-el("mapbg").setAttribute("fill",day?"#c3d2c5":"#192d3c");
+el("mapbg").setAttribute(
+"fill",
+day?"#c3d2c5":"#192d3c"
+);
 
 }
 
 function dial(cx,value,max,color){
 
-var h='<circle cx="'+cx+'" cy="320" r="210" fill="#080d15" stroke="#526477" stroke-width="3"/>';
+var h='<circle cx="'+cx+
+'" cy="320" r="210" fill="#080d15" stroke="#526477" stroke-width="3"/>';
 
-var d="M"+(cx-135)+" 455 A190 190 0 1 1 "+(cx+135)+" 455";
+var d="M"+(cx-135)+" 455 A190 190 0 1 1 "+
+(cx+135)+" 455";
 
 h+=line(d,"#405369",8);
-
 h+=progress(d,value/max*100,color);
 
 for(var i=0;i<=8;i++){
 
 var a=(135+270*i/8)*Math.PI/180;
-
 var x=cx+155*Math.cos(a);
-
 var y=320+155*Math.sin(a);
 
-h+=text(x,y+8,Math.round(max*i/8),23,"#dce8f4");
+h+=text(
+x,y+8,
+Math.round(max*i/8),
+23,"#dce8f4"
+);
 
 }
 
@@ -326,22 +401,208 @@ return h;
 
 }
 
+function albumArtwork(t){
+
+var h='<rect x="1575" y="160" width="220" height="220" rx="12" fill="'+
+t.color+'"/>';
+
+h+='<circle cx="1685" cy="270" r="83" fill="'+
+t.color2+'" opacity=".65"/>';
+
+if(track===0){
+
+h+='<path d="M1575 380 L1650 235 L1685 290 L1730 205 L1795 380Z" fill="#18101b"/>';
+
+}else if(track===1){
+
+for(var i=0;i<7;i++){
+
+var x=1585+i*30;
+var height=45+(i*37)%110;
+
+h+='<rect x="'+x+'" y="'+(380-height)+
+'" width="24" height="'+height+
+'" fill="#091b36"/>';
+
+}
+
+}else{
+
+h+='<path d="M1575 305 Q1630 275 1685 310 T1795 305 V380 H1575Z" fill="#243e50"/>';
+
+h+='<path d="M1575 340 Q1630 310 1685 345 T1795 340 V380 H1575Z" fill="#142735"/>';
+
+}
+
+h+=text(
+1685,190,
+t.album.toUpperCase(),
+15,"#ffffff"
+);
+
+return h;
+
+}
+
+function renderBC(c){
+
+var h="";
+
+visible("standardPower",bc===0);
+
+el("mediaControls").style.display=
+bc===1?"flex":"none";
+
+if(bc===0){
+
+el("rightBC").innerHTML="";
+return;
+
+}
+
+h+='<rect x="1500" y="100" width="370" height="510" rx="25" fill="url(#mediaShade)" stroke="#34485b" stroke-width="2"/>';
+
+h+=text(
+1685,140,
+cards[bc].toUpperCase(),
+23,c
+);
+
+if(bc===1){
+
+var t=tracks[track];
+
+h+=albumArtwork(t);
+
+h+=text(
+1685,417,t.title,
+29,"#ffffff"
+);
+
+h+=text(
+1685,449,t.artist,
+23,"#b9c7d7"
+);
+
+h+=text(
+1685,477,t.album,
+19,"#8fa2b5"
+);
+
+h+='<rect x="1550" y="500" width="270" height="7" rx="3" fill="#405369"/>';
+
+h+='<rect x="1550" y="500" width="'+
+(270*elapsed/t.duration)+
+'" height="7" rx="3" fill="'+c+'"/>';
+
+h+=text(
+1580,535,
+formatTime(elapsed),
+20,"#c8d5e3"
+);
+
+h+=text(
+1790,535,
+formatTime(t.duration),
+20,"#c8d5e3"
+);
+
+h+=text(
+1685,535,
+playing?"PLAYING":"PAUSED",
+17,c
+);
+
+}else if(bc===2){
+
+h+='<circle cx="1685" cy="320" r="110" fill="none" stroke="#526477" stroke-width="3"/>';
+
+h+='<circle cx="1685" cy="320" r="55" fill="none" stroke="#526477" stroke-width="2"/>';
+
+h+=line("M1575 320 H1795","#526477",2);
+h+=line("M1685 210 V430","#526477",2);
+
+var gx=1685+Math.sin(tick)*45;
+var gy=320+Math.cos(tick)*30;
+
+h+='<circle cx="'+gx+'" cy="'+gy+
+'" r="12" fill="'+c+'"/>';
+
+h+=text(
+1685,485,
+driving?"0.24 g":"0.00 g",
+34,"#ffffff"
+);
+
+}else if(bc===3){
+
+h+=text(1685,245,"24.8 mi",54,"#ffffff");
+h+=text(1685,280,"Trip distance",23,"#aab9ca");
+h+=text(1685,370,"00:42",48,"#ffffff");
+h+=text(1685,405,"Driving time",23,"#aab9ca");
+h+=text(1685,475,"Avg. 35 mph",28,c);
+
+}else if(bc===4){
+
+h+=text(1685,245,"38.4 mpg",48,"#ffffff");
+h+=text(1685,280,"Average fuel economy",21,"#aab9ca");
+h+=text(1685,370,"3.2 mi/kWh",42,"#ffffff");
+h+=text(1685,405,"Electric efficiency",22,"#aab9ca");
+h+=text(1685,475,"HYBRID",28,c);
+
+}else if(bc===5){
+
+h+=text(
+1685,245,
+Math.round(power*2.8)+" hp",
+48,"#ffffff"
+);
+
+h+=text(1685,280,"Simulated power",22,"#aab9ca");
+
+h+=text(
+1685,370,
+Math.round(power*3.1)+" lb-ft",
+42,"#ffffff"
+);
+
+h+=text(1685,405,"Simulated torque",22,"#aab9ca");
+
+}
+
+h+=text(
+1685,570,
+Math.round(power)+"% ePOWER",
+22,c
+);
+
+h+='<rect x="1560" y="585" width="250" height="6" rx="3" fill="#405369"/>';
+
+h+='<rect x="1560" y="585" width="'+
+(250*power/100)+
+'" height="6" rx="3" fill="'+c+'"/>';
+
+el("rightBC").innerHTML=h;
+
+}
+
 function render(){
 
 var t=el("theme").selectedIndex;
-
 var c=el("accent").value;
 
 if(c==="auto"){
 
-c=["#69c8ff","#55e6d1","#ff5555"][mode];
+c=[
+"#69c8ff",
+"#55e6d1",
+"#ff5555"
+][mode];
 
 }
 
 var h="";
-
 var a;
-
 var b;
 
 if(t===0){
@@ -351,15 +612,11 @@ h='<rect width="500" height="650" fill="url(#left)"/>';
 h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
 
 a="M430 70 Q65 65 55 320 Q65 565 430 580";
-
 b="M1490 70 Q1855 65 1865 320 Q1855 565 1490 580";
 
 h+=line(a,"#405369",7);
-
 h+=line(b,"#405369",7);
-
 h+=progress(a,speed/1.6,c);
-
 h+=progress(b,power,c);
 
 }else if(t===1){
@@ -370,7 +627,10 @@ h+='<rect x="1515" y="225" width="340" height="205" rx="28" fill="#080d15" fill-
 
 h+=line("M1560 412 H1810","#405369",8);
 
-h+=line("M1560 412 H"+(1560+250*power/100),c,8);
+h+=line(
+"M1560 412 H"+(1560+250*power/100),
+c,8
+);
 
 }else if(t===2){
 
@@ -379,21 +639,16 @@ h='<rect width="500" height="650" fill="url(#left)"/>';
 h+='<rect x="1420" width="500" height="650" fill="url(#right)"/>';
 
 a="M430 70 H230 L55 320 L230 580 H430";
-
 b="M1490 70 H1690 L1865 320 L1690 580 H1490";
 
 h+=line(a,"#405369",7);
-
 h+=line(b,"#405369",7);
-
 h+=progress(a,speed/1.6,c);
-
 h+=progress(b,power,c);
 
 }else if(t===3){
 
 h=dial(235,speed,160,c);
-
 h+=dial(1685,power,100,c);
 
 }else{
@@ -403,19 +658,23 @@ h='<rect width="420" height="650" fill="url(#left)"/>';
 h+='<rect x="1500" width="420" height="650" fill="url(#right)"/>';
 
 h+=line("M55 100 V540","#405369",8);
-
 h+=line("M1865 100 V540","#405369",8);
 
-h+=line("M55 540 V"+(540-440*speed/160),c,12);
+h+=line(
+"M55 540 V"+(540-440*speed/160),
+c,12
+);
 
-h+=line("M1865 540 V"+(540-440*power/100),c,12);
+h+=line(
+"M1865 540 V"+(540-440*power/100),
+c,12
+);
 
 for(var j=0;j<=4;j++){
 
 var y=540-j*110;
 
 h+=text(105,y+7,j*40,22,"#ffffff");
-
 h+=text(1815,y+7,j*25,22,"#ffffff");
 
 }
@@ -425,133 +684,129 @@ h+=text(1815,y+7,j*25,22,"#ffffff");
 el("gauges").innerHTML=h;
 
 el("speed").textContent=Math.round(speed);
-
 el("power").textContent=Math.round(power)+"%";
 
-el("powerlabel").textContent=mode===2?"POWER":"ePOWER";
+el("powerlabel").textContent=
+mode===2?"POWER":"ePOWER";
 
 el("powerlabel").setAttribute("fill",c);
 
 el("mode").textContent="D - "+modes[mode];
-
 el("mode").setAttribute("fill",c);
 
 visible("map",map);
-
 visible("route",route);
-
 visible("guidance",guide&&map&&route);
-
 visible("warning",warn);
 
-el("bc").innerHTML=bc?'<rect x="660" y="550" width="600" height="80" rx="12" fill="#080d15" stroke="#536477"/>'+text(960,600,values[bc],30,"#ffffff"):"";
+renderBC(c);
 
-el("drive").textContent=driving?"Stop simulation":"Simulate driving";
+el("drive").textContent=
+driving?"Stop simulation":"Simulate driving";
 
-el("status").textContent=el("theme").options[t].text+" | "+modes[mode]+" | BC: "+cards[bc]+" | "+(day?"Day":"Night");
+el("play").textContent=
+playing?"Pause music":"Play music";
+
+el("status").textContent=
+el("theme").options[t].text+
+" | "+modes[mode]+
+" | BC: "+cards[bc]+
+" | "+(day?"Day":"Night");
+
+el("drive").className=driving?"active":"";
+el("mapbtn").className=map?"active":"";
+el("routebtn").className=route?"active":"";
+el("guidebtn").className=guide?"active":"";
+el("warnbtn").className=warn?"active":"";
+
+}
+
+function changeTrack(direction){
+
+track=(track+direction+tracks.length)%tracks.length;
+elapsed=0;
+render();
 
 }
 
 el("theme").onchange=render;
-
 el("accent").onchange=render;
 
 el("drive").onclick=function(){
-
 driving=!driving;
-
 render();
-
 };
 
 el("modebtn").onclick=function(){
-
 mode=(mode+1)%3;
-
 render();
-
 };
 
 el("bcbtn").onclick=function(){
-
 bc=(bc+1)%cards.length;
-
 render();
-
 };
 
 el("mapbtn").onclick=function(){
-
 map=!map;
-
 render();
-
 };
 
 el("routebtn").onclick=function(){
-
 route=!route;
-
 render();
-
 };
 
 el("guidebtn").onclick=function(){
-
 guide=!guide;
-
 render();
-
 };
 
 el("daybtn").onclick=function(){
-
 day=!day;
-
 roads();
-
 render();
-
 };
 
 el("warnbtn").onclick=function(){
-
 warn=!warn;
-
 render();
+};
 
+el("previous").onclick=function(){
+changeTrack(-1);
+};
+
+el("next").onclick=function(){
+changeTrack(1);
+};
+
+el("play").onclick=function(){
+playing=!playing;
+render();
 };
 
 el("reset").onclick=function(){
 
 speed=54;
-
 power=32;
-
 mode=0;
-
 bc=0;
-
 map=true;
-
 route=true;
-
 guide=true;
-
 day=false;
-
 warn=false;
-
 driving=false;
-
 tick=0;
+track=0;
+elapsed=86;
+playing=true;
 
 el("theme").selectedIndex=0;
-
 el("accent").selectedIndex=0;
 
 roads();
-
 render();
 
 };
@@ -561,9 +816,7 @@ setInterval(function(){
 if(driving){
 
 tick+=0.08;
-
 speed=54+25*Math.sin(tick);
-
 power=32+25*Math.sin(tick+0.8);
 
 render();
@@ -572,14 +825,31 @@ render();
 
 },120);
 
-roads();
+setInterval(function(){
 
+if(playing){
+
+elapsed++;
+
+if(elapsed>=tracks[track].duration){
+
+track=(track+1)%tracks.length;
+elapsed=0;
+
+}
+
+if(bc===1){
+render();
+}
+
+}
+
+},1000);
+
+roads();
 render();
 
 })();
-
 </script>
-
 </body>
-
 </html>
