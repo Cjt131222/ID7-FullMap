@@ -1,4 +1,4 @@
-name: ID7 FullMap Preview
+name: Deploy ID7 FullMap Preview
 
 on:
   push:
@@ -16,13 +16,11 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: id7-fullmap-pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy FullMap Preview
-
     runs-on: ubuntu-latest
 
     environment:
@@ -36,163 +34,30 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      # =====================================
-      # PREPARE PREVIEW WEBSITE
-      # =====================================
-
-      - name: Prepare FullMap preview
+      - name: Prepare preview
         shell: bash
         run: |
           set -euo pipefail
 
           SOURCE="native/id7-fullmap"
-          DESTINATION="site"
+          DEST="_site"
 
-          mkdir -p "$DESTINATION"
-
-          cp "$SOURCE/preview.html" \
-            "$DESTINATION/index.html"
-
-          # =================================
-          # PREVIEW INTERFACES
-          # =================================
-
-          cp "$SOURCE/native_preview.html" \
-            "$DESTINATION/native_preview.html"
-
-          cp "$SOURCE/runtime_preview.html" \
-            "$DESTINATION/runtime_preview.html"
-
-          cp "$SOURCE/runtime_browser.js" \
-            "$DESTINATION/runtime_browser.js"
-
-          # =================================
-          # NATIVE GRAPHICS
-          # =================================
-
-          cp "$SOURCE/native_gauges.glsl" \
-            "$DESTINATION/native_gauges.glsl"
-
-          cp "$SOURCE/native_themes.js" \
-            "$DESTINATION/native_themes.js"
-
-          cp "$SOURCE/native_fonts.js" \
-            "$DESTINATION/native_fonts.js"
-
-          cp "$SOURCE/native_renderer.js" \
-            "$DESTINATION/native_renderer.js"
-
-          # =================================
-          # VEHICLE DATA FOUNDATION
-          # =================================
-
-          cp "$SOURCE/vehicle_signals.js" \
-            "$DESTINATION/vehicle_signals.js"
-
-          cp "$SOURCE/vehicle_profile.js" \
-            "$DESTINATION/vehicle_profile.js"
-
-          cp "$SOURCE/media_signals.js" \
-            "$DESTINATION/media_signals.js"
-
-          cp "$SOURCE/vehicle_guard.js" \
-            "$DESTINATION/vehicle_guard.js"
-
-          # =================================
-          # ADAPTER FOUNDATION
-          # =================================
-
-          cp "$SOURCE/vehicle_adapter.js" \
-            "$DESTINATION/vehicle_adapter.js"
-
-          cp "$SOURCE/bc_adapter.js" \
-            "$DESTINATION/bc_adapter.js"
-
-          cp "$SOURCE/media_adapter.js" \
-            "$DESTINATION/media_adapter.js"
-
-          cp "$SOURCE/renderer_adapter.js" \
-            "$DESTINATION/renderer_adapter.js"
-
-          # =================================
-          # GRAPHICS RUNTIME
-          # =================================
-
-          cp "$SOURCE/graphics_bridge.js" \
-            "$DESTINATION/graphics_bridge.js"
-
-          cp "$SOURCE/graphics_layers.js" \
-            "$DESTINATION/graphics_layers.js"
-
-          cp "$SOURCE/graphics_session.js" \
-            "$DESTINATION/graphics_session.js"
-
-          # =================================
-          # PREMIUM DISPLAY
-          # =================================
-
-          cp "$SOURCE/premium_display.js" \
-            "$DESTINATION/premium_display.js"
-
-          # =================================
-          # NAVIGATION INTEGRATION
-          # =================================
-
-          cp "$SOURCE/navigation_adapter.js" \
-            "$DESTINATION/navigation_adapter.js"
-
-          cp "$SOURCE/navigation_layout.js" \
-            "$DESTINATION/navigation_layout.js"
-
-          cp "$SOURCE/navigation_guard.js" \
-            "$DESTINATION/navigation_guard.js"
-
-          cp "$SOURCE/navigation_bridge.js" \
-            "$DESTINATION/navigation_bridge.js"
-
-          # =================================
-          # LIVE SIGNAL FOUNDATION v0.15.1
-          # =================================
-
-          cp "$SOURCE/live_signal_adapter.js" \
-            "$DESTINATION/live_signal_adapter.js"
-
-          cp "$SOURCE/live_signal_mapping.js" \
-            "$DESTINATION/live_signal_mapping.js"
-
-          cp "$SOURCE/live_signal_session.js" \
-            "$DESTINATION/live_signal_session.js"
-
-          # =================================
-          # LIVE MEDIA FOUNDATION v0.15.2
-          # =================================
-
-          cp "$SOURCE/live_media_mapping.js" \
-            "$DESTINATION/live_media_mapping.js"
-
-          cp "$SOURCE/live_media_session.js" \
-            "$DESTINATION/live_media_session.js"
-
-          touch "$DESTINATION/.nojekyll"
-
-      # =====================================
-      # VALIDATE DEPLOYMENT FILES
-      # =====================================
-
-      - name: Validate preview files
-        shell: bash
-        run: |
-          set -euo pipefail
+          mkdir -p "$DEST"
 
           FILES=(
-            index.html
+            preview.html
             native_preview.html
             runtime_preview.html
             runtime_browser.js
-            native_gauges.glsl
+            premium_display.js
+            fullmap.js
+            fullmap-mask.js
+            fullmap_mask.glsl
+            cluster-map-layouts.json
             native_themes.js
             native_fonts.js
             native_renderer.js
+            native_gauges.glsl
             vehicle_signals.js
             vehicle_profile.js
             media_signals.js
@@ -204,7 +69,6 @@ jobs:
             graphics_bridge.js
             graphics_layers.js
             graphics_session.js
-            premium_display.js
             navigation_adapter.js
             navigation_layout.js
             navigation_guard.js
@@ -214,64 +78,30 @@ jobs:
             live_signal_session.js
             live_media_mapping.js
             live_media_session.js
+            display_pipeline_bridge.js
           )
 
           for FILE in "${FILES[@]}"; do
-            if [ ! -s "site/$FILE" ]; then
-              echo "ERROR: Missing or empty file: $FILE"
-              exit 1
-            fi
-
-            echo "PASS: $FILE"
+            test -s "$SOURCE/$FILE"
+            cp "$SOURCE/$FILE" "$DEST/$FILE"
+            echo "Published: $FILE"
           done
 
-          test -f site/.nojekyll
+          cp "$DEST/runtime_preview.html" "$DEST/index.html"
 
-          echo "======================================"
-          echo "ID7-FullMap v0.15.3"
-          echo "Preview file validation: PASSED"
-          echo "Validated files: ${#FILES[@]}"
-          echo "Browser behavior tested: NO"
-          echo "======================================"
+          touch "$DEST/.nojekyll"
 
-          ls -lah site
+          echo "Preview files prepared:"
+          ls -lh "$DEST"
 
-      # =====================================
-      # UPLOAD PREVIEW ARTIFACT
-      # =====================================
-
-      - name: Upload GitHub Pages artifact
+      - name: Upload preview artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _site
 
-      # =====================================
-      # DEPLOY PREVIEW
-      # =====================================
-
-      - name: Deploy GitHub Pages
+      - name: Deploy preview
         id: deployment
         uses: actions/deploy-pages@v4
-
-      # =====================================
-      # DEPLOYMENT SUMMARY
-      # =====================================
-
-      - name: Deployment completion summary
-        run: |
-          echo "======================================"
-          echo "ID7-FullMap v0.15.3"
-          echo "Preview deployment: SUCCESS"
-          echo "======================================"
-          echo "Telemetry modules: INCLUDED"
-          echo "Media modules: INCLUDED"
-          echo "Navigation modules: INCLUDED"
-          echo "Premium display: INCLUDED"
-          echo "======================================"
-          echo "Simulation only: YES"
-          echo "Live telemetry verified: NO"
-          echo "Live media verified: NO"
-          echo "Live CarPlay verified: NO"
-          echo "Native vehicle output enabled: NO"
-          echo "Factory fallback verified: NO"
-          echo "======================================"
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
