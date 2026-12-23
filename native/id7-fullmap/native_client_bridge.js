@@ -32,7 +32,14 @@ function createBridge() {
             names.forEach(function(name, i) {
                 var c = commands[i + offset];
                 if (c.method !== 'uniform' || c.args[0] !== 'gauges' || c.args[1] !== name) throw Error('uniform');
-                uniforms[name] = c.args[2];
+                var value = c.args[2];
+                // Backend emits one-element arrays for scalar uniforms.
+                // Retain scalar fixture compatibility; validate after normalization.
+                if (i >= 1 && i <= 4 && Array.isArray(value)) {
+                    if (value.length !== 1) throw Error('scalar uniform length');
+                    value = value[0];
+                }
+                uniforms[name] = value;
             });
             function number(v, max) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= max; }
             var r = uniforms.u_resolution, a = uniforms.u_accent;
