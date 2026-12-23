@@ -279,6 +279,19 @@ jobs:
       - name: Native rendering pipeline regression tests
         run: node test_native_render_pipeline.js
 
+      - name: Check mock rendering server syntax
+        run: node --check native_mock_render_server.js
+
+      - name: Check mock rendering server test syntax
+        run: node --check test_native_mock_render_server.js
+
+      - name: Load mock rendering server
+        run: node -e "require('./native_mock_render_server')"
+
+      - name: Mock rendering server socket regression tests
+        timeout-minutes: 2
+        run: node test_native_mock_render_server.js
+
       - name: Install GLSL validator
         if: matrix.node-version == '22'
         run: |
@@ -344,7 +357,8 @@ jobs:
           echo "All preceding offline checks passed"
           echo "Native client bridge regression tests: PASSED"
           echo "Integrated rendering pipeline regression tests: PASSED"
-          echo "Upstream socket communication verified: NO"
+          echo "Mock socket regression tests: PASSED"
+          echo "Actual BMW rendering service communication verified: NO"
           echo "Simulation only: YES"
           echo "Native interface hardware verified: NO"
           echo "Native watchdog hardware verified: NO"
