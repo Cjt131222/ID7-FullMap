@@ -87,6 +87,18 @@ jobs:
       - name: Run combined adapter integration tests
         run: node native/id7-fullmap/test_adapters.js
 
+      - name: Validate native graphics bridge
+        run: node native/id7-fullmap/graphics_bridge.js
+
+      - name: Validate graphics layer management
+        run: node native/id7-fullmap/graphics_layers.js
+
+      - name: Validate graphics session management
+        run: node native/id7-fullmap/graphics_session.js
+
+      - name: Run combined graphics integration tests
+        run: node native/id7-fullmap/test_graphics.js
+
       - name: Install GLSL shader compiler
         if: matrix.node-version == '22'
         run: |
@@ -172,8 +184,8 @@ jobs:
       - name: Final validation summary
         run: |
           echo "================================"
-          echo "ID7-FullMap v0.10.0"
-          echo "Offline Adapter Foundation"
+          echo "ID7-FullMap v0.11.0"
+          echo "Native Graphics Integration"
           echo "================================"
           echo "Node.js runtime: $(node --version)"
           echo "PASS: Offline foundation validation"
@@ -186,15 +198,28 @@ jobs:
           echo "PASS: BC button adapter tests"
           echo "PASS: Media adapter tests"
           echo "PASS: Renderer adapter tests"
-          echo "PASS: Combined integration tests"
+          echo "PASS: Combined adapter integration tests"
+          echo "PASS: Native graphics bridge"
+          echo "PASS: Graphics layer management"
+          echo "PASS: Graphics session management"
+          echo "PASS: Combined graphics integration tests"
 
           if [ "${{ matrix.node-version }}" = "22" ]; then
             echo "PASS: All four shader compilation checks"
           fi
 
+          echo "JavaScript validation steps: 21"
           echo "Gauge themes: 5"
           echo "BC modes: 6"
           echo "Theme and BC combinations: 30"
+          echo "Graphics layers: 7"
+          echo "Display resolution: 1920x720"
+          echo "Target frame rate: 30 FPS"
+          echo "Graphics recovery delay: 3000 ms"
+          echo "Maximum graphics frame age: 500 ms"
+          echo "Session gap limit: 1000 ms"
+          echo "Simulation only: YES"
+          echo "Independent watchdog: NOT IMPLEMENTED"
           echo "Live vehicle connection: DISABLED"
           echo "Live BC input: DISABLED"
           echo "Live CarPlay: DISABLED"
