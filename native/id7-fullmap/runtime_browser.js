@@ -1,6 +1,6 @@
 "use strict";
 /*
-* ID7-FullMap v0.15.3
+* ID7-FullMap v0.15.4
 * Browser Runtime Integration
 * SPDX-License-Identifier: GPL-3.0-or-later
 *
@@ -13,7 +13,7 @@ pipeline.
 * No native graphics submission.
 */
 (function (root) {
-    var VERSION = "0.15.3";
+    var VERSION = "0.15.4";
     var TARGET_FPS = 30;
     var FRAME_INTERVAL = 1000 / TARGET_FPS;
     var MODULE_FILES = [
@@ -39,7 +39,8 @@ pipeline.
         "live_signal_mapping.js",
         "live_signal_session.js",
         "live_media_mapping.js",
-        "live_media_session.js"
+        "live_media_session.js",
+        "display_pipeline_bridge.js"
     ];
     var SHADER_FILE = "native_gauges.glsl";
     var THEME_NAMES = [
@@ -261,6 +262,7 @@ pipeline.
                 navigationBridge: requireModule("./navigation_bridge"),
                 liveSignals: requireModule("./live_signal_session"),
                 liveMedia: requireModule("./live_media_session"),
+                displayPipeline: requireModule("./display_pipeline_bridge"),
                 shader: sources[SHADER_FILE],
                 moduleCount: MODULE_FILES.length
             };
@@ -343,6 +345,8 @@ pipeline.
         var clock = monotonicClock;
         var signalSession = modules.liveSignals.createSession({ clock: clock });
         var mediaSession = modules.liveMedia.createSession({ clock: clock });
+        var pipeline = modules.displayPipeline.createBridge({clock: clock, telemetrySession: signalSession, mediaSession: mediaSession});
+        var pipelineFrame = null;
         var mediaProvider = "carplay";
         var mediaConnected = true;
         var mediaMetadataEnabled = true;
@@ -371,7 +375,7 @@ pipeline.
             mediaSession.setMetadataEnabled(mediaMetadataEnabled);
             return mediaMetadataEnabled;
         }
-        /* Parallel offline validation: existing graphics pipeline remains authoritative. */
+        /* Validate offline inputs before forwarding them to graphics. */
         function advanceDiagnostics(now) {
             try {
                 if (!faults.telemetryPaused) {
@@ -380,7 +384,7 @@ pipeline.
                     signalFrame.vehicleOutputAllowed = false;
                     signalSession.ingest(signalFrame);
                 }
-                signalDiagnostic = signalSession.evaluate();
+                
                 mediaSession.setArtworkEnabled(preferences.artworkEnabled);
                 mediaSession.setMetadataEnabled(mediaMetadataEnabled);
                 if (mediaConnected && !faults.mediaPaused) {
@@ -393,12 +397,17 @@ pipeline.
                             timeUnit: "milliseconds", playbackState: playback.playing,
                             artwork: null } });
                 }
-                mediaDiagnostic = mediaSession.evaluate();
+                pipeline.setMetadataEnabled(mediaMetadataEnabled);
+                pipeline.setArtworkEnabled(preferences.artworkEnabled);
+                pipelineFrame = pipeline.evaluate();
+                signalDiagnostic = signalSession.getStatus();
+                mediaDiagnostic = mediaSession.getStatus();
                 diagnosticError = null;
             }
             catch (error) {
                 signalDiagnostic = null;
                 mediaDiagnostic = null;
+                pipelineFrame = null;
                 diagnosticError = error.message;
             }
         }
@@ -516,7 +525,8 @@ pipeline.
                 mediaConnected: mediaConnected,
                 mediaMetadataEnabled: mediaMetadataEnabled,
                 diagnosticError: diagnosticError,
-                diagnosticMode: "parallel-offline-validation",
+                diagnosticMode: "validated-offline-display-input",
+                displayPipeline: clone(pipelineFrame),
                 simulationOnly: true,
                 liveTelemetryVerified: false,
                 nativeOutputEnabled: false,
@@ -733,23 +743,56 @@ pipeline.
             advancePlayback(delta);
             advanceDiagnostics(now);
             try {
-                if (!faults.telemetryPaused) {
-                    var vehicleResult = session.ingestVehicle(createVehicleFrame(now));
-                    if (vehicleResult.accepted !== true) {
-                        throw new Error("Simulated vehicle input rejected");
+                var allowed = pipelineFrame && pipelineFrame.customDisplayAllowed === true &&
+                    pipelineFrame.telemetryVisible === true && pipelineFrame.simulationOnly === true &&
+                    pipelineFrame.nativeOutputEnabled === false && pipelineFrame.vehicleOutputAllowed === false;
+                if (allowed) {
+                    var aliases = {gear: "stage", batteryPercent: "soc", electricRangeKm: "erangeKm", fuelRangeKm: "frangeKm", batteryTempC: "battTempC", electricPowerKw: "hvKw", longitudinalG: "gLong", lateralG: "gLat"};
+                    var input = {source: "offline-fixture", timestamp: pipelineFrame.telemetryTimestamp, values: {}};
+                    Object.keys(pipelineFrame.telemetryValues).forEach(function (key) {
+                        input.values[aliases[key] || key] = pipelineFrame.telemetryValues[key];
+                    });
+                    if (session.ingestVehicle(input).accepted !== true) {
+                        throw new Error("Validated vehicle input rejected");
+                    }
+                    if (pipelineFrame.musicMetadataVisible === true && pipelineFrame.mediaMetadata) {
+                        var mediaInput = modules.media.createTestFrame(now);
+                        mediaInput.values = clone(pipelineFrame.mediaMetadata);
+                        delete mediaInput.values.progress;
+                        if (pipelineFrame.placeholderArtworkVisible === true) {
+                            mediaInput.values.artwork = modules.media.createTestFrame(now).values.artwork;
+                        } else {
+                            mediaInput.values.artwork = null;
+                        }
+                        if (session.ingestMedia(mediaInput).accepted !== true) {
+                            throw new Error("Validated media input rejected");
+                        }
                     }
                 }
-                if (!faults.mediaPaused) {
-                    var mediaResult = session.ingestMedia(createMediaFrame(now));
-                    if (mediaResult.accepted !== true) {
-                        throw new Error("Simulated media input rejected");
-                    }
-                }
-                session.reportRenderer(!faults.rendererLost);
+                session.reportRenderer(!faults.rendererLost && !!allowed);
                 session.reportConnection(!faults.connectionLost);
                 var frame = session.tick();
                 if (!validateFrame(frame)) {
                     throw new Error("Unprotected session output rejected");
+                }
+                if (frame.customDisplayVisible && (!pipelineFrame || pipelineFrame.musicMetadataVisible !== true)) {
+                    frame.mediaVisible = false;
+                    frame.musicMetadataVisible = false;
+                    frame.artworkVisible = false;
+                    frame.layers.forEach(function (layer) {
+                        if (layer.id === "album_artwork") { layer.visible = false; layer.content = null; }
+                        if (layer.id === "bc_panel" && layer.content && layer.content.content && layer.content.content.type === "music") {
+                            var music = layer.content.content;
+                            music.musicMetadataVisible = false;
+                            music.artworkVisible = false;
+                            music.metadata = null;
+                            music.artwork = null;
+                        }
+                        if (layer.id === "dynamic_text" && layer.content && Array.isArray(layer.content.commands)) {
+                            layer.content.commands = layer.content.commands.filter(function (command) { return String(command.id).indexOf("media_") !== 0; });
+                        }
+                    });
+                    frame.visibleLayerCount = frame.layers.filter(function (layer) { return layer.visible; }).length;
                 }
                 advanceNavigation(now);
                 frame =
@@ -798,6 +841,7 @@ pipeline.
             }
             signalSession.start();
             mediaSession.start();
+            pipeline.start();
             if (mediaConnected)
                 mediaSession.connect();
             applyPreferences();
@@ -823,6 +867,8 @@ pipeline.
             performanceData.fps = 0;
             navigation.disconnect("runtime-stopped");
             signalSession.stop();
+            pipeline.stop();
+            pipelineFrame = null;
             mediaSession.stop();
             signalDiagnostic = null;
             mediaDiagnostic = null;
@@ -1072,6 +1118,8 @@ pipeline.
             session.reset();
             signalSession.reset();
             mediaSession.reset();
+            pipeline.reset();
+            pipelineFrame = null;
             mediaProvider = "carplay";
             mediaConnected = true;
             mediaMetadataEnabled = true;
