@@ -569,9 +569,23 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_fullmap_session.js
 
+      - name: Runtime diagnostics syntax
+        run: node --check runtime_diagnostics.js
+
+      - name: Runtime diagnostics test syntax
+        run: node --check test_runtime_diagnostics.js
+
+      - name: Import runtime diagnostics
+        run: node -e "require('./runtime_diagnostics')"
+
+      - name: Runtime diagnostics regression tests
+        timeout-minutes: 2
+        run: node test_runtime_diagnostics.js
+
       - name: Test completion summary
         run: |
-          echo "ID7-FullMap v0.16.4"
+          echo "ID7-FullMap v0.17.1"
+          echo "Offline runtime diagnostics regression tests: PASSED"
           echo "BMW signal mapping regression tests: PASSED"
           echo "BMW telemetry source regression tests: PASSED"
           echo "BMW subscription adapter regression tests: PASSED"
