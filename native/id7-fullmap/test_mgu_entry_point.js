@@ -1,0 +1,25 @@
+'use strict';
+// Run against an extracted review package, never against a vehicle.
+var assert = require('assert');
+var path = require('path');
+var root = path.resolve(process.argv[2]);
+var entry = require.resolve(path.join(root,'app.js'));
+var kit = require.resolve(path.join(root,'kit/mgu.js'));
+var start, refresh, messages = [], logs = [], value = '2';
+require.cache[kit] = {id:kit,filename:kit,loaded:true,exports:{run:function(impl){start=impl.start;}}};
+require(entry);
+assert.strictEqual(typeof start,'function');
+var ctx = {settings:{get:function(k){return k==='gaugeTheme'?value:undefined;},onChange:function(fn){refresh=fn;}},ui:{text:function(k,v){messages.push(v);},enabled:function(k,v){assert.strictEqual(v,false);}},log:{info:function(v){logs.push(v);}}};
+start(ctx);
+assert.strictEqual(typeof refresh,'function');
+assert.strictEqual(messages[0],'Preferences only - hardware unverified');
+assert.ok(/blocked; output disabled/.test(logs[0]));
+var prefs = require(path.join(root,'settings.js'));
+assert.strictEqual(prefs.read(ctx.settings).theme,2);
+value='invalid'; refresh();
+assert.strictEqual(prefs.read(ctx.settings).theme,0);
+assert.strictEqual(prefs.read(ctx.settings).nativeOutputEnabled,false);
+assert.strictEqual(messages.length,2);
+ctx.settings.get=function(){throw new Error('fixture');}; refresh();
+assert.ok(/refresh failed; output disabled/.test(logs[2]));
+console.log('Mock packaged entry point checks passed');
