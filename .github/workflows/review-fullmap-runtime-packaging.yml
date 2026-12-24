@@ -1,5 +1,9 @@
 name: Review FullMap Runtime Packaging
 on:
+  push:
+    branches: [Fullscreen-dev]
+    paths:
+      - ".github/workflows/review-fullmap-runtime-packaging.yml"
   workflow_dispatch:
 permissions:
   contents: read
