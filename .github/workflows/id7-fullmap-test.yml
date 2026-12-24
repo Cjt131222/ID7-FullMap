@@ -556,6 +556,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_media_session.js
 
+      - name: Check BMW FullMap session syntax
+        run: node --check native_bmw_fullmap_session.js
+
+      - name: Check BMW FullMap session test syntax
+        run: node --check test_native_bmw_fullmap_session.js
+
+      - name: Import BMW FullMap session
+        run: node -e "require('./native_bmw_fullmap_session')"
+
+      - name: BMW FullMap session regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_fullmap_session.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.16.4"
