@@ -60,6 +60,8 @@ jobs:
           mkdir -p /tmp/fullmap-runtime-review
           tar -xzf fullmap-build-review/cjt_id7_fullmap@0.17.0.tgz -C /tmp/fullmap-runtime-review
           node -e "const m = require('/tmp/fullmap-runtime-review/package/javascript/runtime_application_lifecycle'); require('assert').strictEqual(typeof m.create, 'function'); m.create().snapshot()"
+      - name: Test packaged entry point with mock MGU
+        run: node native/id7-fullmap/test_mgu_entry_point.js /tmp/fullmap-runtime-review/package/javascript
       - name: Upload review report only
         run: |
           mkdir -p runtime-review
