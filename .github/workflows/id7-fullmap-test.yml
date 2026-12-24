@@ -530,6 +530,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_navigation_session.js
 
+      - name: Check BMW media mapping syntax
+        run: node --check native_bmw_media_mapping.js
+
+      - name: Check BMW media mapping test syntax
+        run: node --check test_native_bmw_media_mapping.js
+
+      - name: Import BMW media mapping
+        run: node -e "require('./native_bmw_media_mapping')"
+
+      - name: BMW media mapping regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_media_mapping.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.16.4"
