@@ -1,0 +1,67 @@
+name: Review FullMap Runtime Packaging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/Fullscreen-dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Stage runtime modules from tested sources
+        run: |
+          for module in runtime_diagnostics runtime_startup_guard runtime_application_lifecycle; do
+            node --check "native/id7-fullmap/$module.js"
+            node "native/id7-fullmap/test_$module.js"
+            test ! -e "apps/cjt_id7_fullmap/$module.js"
+            cp "native/id7-fullmap/$module.js" "apps/cjt_id7_fullmap/$module.js"
+          done
+      - name: Build development shell
+        run: |
+          node --check apps/cjt_id7_fullmap/main.js
+          node --check apps/cjt_id7_fullmap/settings.js
+          python3 vendor/cauliflowermossgrape-idrive7-apps/kit/tools/build.py --app-root . --language en --omit-sdk cjt_id7_fullmap
+      - name: Validate package and generate draft catalogue
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib, tarfile, shutil
+          app = pathlib.Path('apps/cjt_id7_fullmap')
+          m = json.loads((app/'app.json').read_text())
+          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.17.0'
+          assert m['autostart'] is False and m['startType'] == 'manually' and m['signals'] == {}
+          name = m['id'] + '@' + m['version'] + '.tgz'
+          out = pathlib.Path('fullmap-build-review'); out.mkdir(exist_ok=True)
+          p = out/name; shutil.copyfile(pathlib.Path('dist')/name,p)
+          with tarfile.open(p,'r:gz') as t:
+              entries = t.getmembers()
+              assert all(not pathlib.PurePosixPath(e.name).is_absolute() and '..' not in pathlib.PurePosixPath(e.name).parts and (e.isfile() or e.isdir()) for e in entries)
+              pkg = json.load(t.extractfile('package/package.json'))
+              assert pkg['name'] == m['id'] and pkg['version'] == m['version'] and pkg['mguAppStartType'] == 'manually'
+              assert 'package/javascript/app.js' in t.getnames()
+              assert not any('/node_modules/oap-sdk/' in e.name for e in entries)
+              for module in ('runtime_diagnostics', 'runtime_startup_guard', 'runtime_application_lifecycle'):
+                  source = pathlib.Path('native/id7-fullmap') / (module + '.js')
+                  assert t.extractfile('package/javascript/' + module + '.js').read() == source.read_bytes()
+          print('Runtime module archive bytes verified')
+          PY
+      - name: Verify archived modules load without MGU
+        run: |
+          mkdir -p /tmp/fullmap-runtime-review
+          tar -xzf fullmap-build-review/cjt_id7_fullmap@0.17.0.tgz -C /tmp/fullmap-runtime-review
+          node -e "const m = require('/tmp/fullmap-runtime-review/package/javascript/runtime_application_lifecycle'); require('assert').strictEqual(typeof m.create, 'function'); m.create().snapshot()"
+      - name: Upload review report only
+        run: |
+          mkdir -p runtime-review
+          printf '%s\n' 'Runtime packaging verified. No installable artifact published. Hardware unverified.' > runtime-review/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fullmap-runtime-packaging-report
+          path: runtime-review/
+          if-no-files-found: error
