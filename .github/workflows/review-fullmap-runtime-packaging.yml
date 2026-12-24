@@ -74,13 +74,15 @@ jobs:
           node -e "const m = require('/tmp/fullmap-runtime-review/package/javascript/runtime_application_lifecycle'); require('assert').strictEqual(typeof m.create, 'function'); m.create().snapshot()"
       - name: Test packaged entry point with mock MGU
         run: node native/id7-fullmap/test_mgu_entry_point.js /tmp/fullmap-runtime-review/package/javascript
-      - name: Upload review report only
+      - name: Stage private candidate review artifact
         run: |
           mkdir -p runtime-review
           cp fullmap-build-review/validation.json runtime-review/
-          printf '%s\n' 'Runtime packaging verified. No installable artifact published. Hardware unverified.' > runtime-review/README.txt
+          cp fullmap-build-review/cjt_id7_fullmap@0.17.1.tgz runtime-review/
+          printf '%s\n' 'Development candidate for offline review only. No GitHub release published. Do not install. Hardware unverified.' > runtime-review/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: fullmap-runtime-packaging-report
+          name: fullmap-runtime-candidate-review
           path: runtime-review/
           if-no-files-found: error
+          retention-days: 7
