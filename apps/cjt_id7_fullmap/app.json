@@ -1,0 +1,22 @@
+{
+  "id": "cjt_id7_fullmap",
+  "title": "ID7-FullMap",
+  "description": "Development shell. Factory cluster remains unchanged.",
+  "version": "0.17.0",
+  "vendor": "Cjt131222",
+  "loggingId": "CJFM",
+  "autostart": false,
+  "startType": "manually",
+  "mguHmi": ["ID7"],
+  "signals": {},
+  "screens": [{
+    "name": "MAIN",
+    "kind": "menu",
+    "title": "ID7-FullMap",
+    "settings": false,
+    "repoLink": false,
+    "items": [["tworow", "STATUS_SUMMARY", "Development status"]]
+  }],
+  "settings": [],
+  "config": {}
+}
