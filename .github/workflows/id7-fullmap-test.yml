@@ -608,9 +608,23 @@ jobs:
         timeout-minutes: 2
         run: node test_runtime_application_lifecycle.js
 
+      - name: BMW runtime adapter syntax
+        run: node --check native_bmw_runtime_adapter.js
+
+      - name: BMW runtime adapter test syntax
+        run: node --check test_native_bmw_runtime_adapter.js
+
+      - name: Import BMW runtime adapter
+        run: node -e "require('./native_bmw_runtime_adapter')"
+
+      - name: BMW runtime adapter regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_runtime_adapter.js
+
       - name: Test completion summary
         run: |
-          echo "ID7-FullMap v0.17.1"
+          echo "ID7-FullMap v0.18.0 development"
+          echo "Offline BMW runtime adapter regression tests: PASSED"
           echo "Offline runtime diagnostics regression tests: PASSED"
           echo "BMW signal mapping regression tests: PASSED"
           echo "BMW telemetry source regression tests: PASSED"
