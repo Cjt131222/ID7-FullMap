@@ -1,6 +1,6 @@
 'use strict';
 // Preferences only: never grants renderer or vehicle access.
-var schema = require('./app.json').settings;
+var schema = require('./kit/app-spec.json').settings;
 function read(settings) {
     var out = {};
     schema.forEach(function (s) {
