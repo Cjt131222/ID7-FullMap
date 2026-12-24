@@ -1,0 +1,60 @@
+name: Build FullMap Development Package
+on:
+  workflow_dispatch:
+  push:
+    branches: [Fullscreen-dev]
+    paths:
+      - 'apps/cjt_id7_fullmap/**'
+      - '.github/workflows/build-fullmap-package.yml'
+      - 'vendor/cauliflowermossgrape-idrive7-apps/**'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/Fullscreen-dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build development shell
+        run: |
+          node --check apps/cjt_id7_fullmap/main.js
+          node --check apps/cjt_id7_fullmap/settings.js
+          python3 vendor/cauliflowermossgrape-idrive7-apps/kit/tools/build.py --app-root . --language en --omit-sdk cjt_id7_fullmap
+      - name: Validate package and generate draft catalogue
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib, tarfile, shutil
+          app = pathlib.Path('apps/cjt_id7_fullmap')
+          m = json.loads((app/'app.json').read_text())
+          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.17.0'
+          assert m['autostart'] is False and m['startType'] == 'manually' and m['signals'] == {}
+          name = m['id'] + '@' + m['version'] + '.tgz'
+          out = pathlib.Path('fullmap-build-review'); out.mkdir(exist_ok=True)
+          p = out/name; shutil.copyfile(pathlib.Path('dist')/name,p)
+          with tarfile.open(p,'r:gz') as t:
+              entries = t.getmembers()
+              assert all(not pathlib.PurePosixPath(e.name).is_absolute() and '..' not in pathlib.PurePosixPath(e.name).parts and (e.isfile() or e.isdir()) for e in entries)
+              pkg = json.load(t.extractfile('package/package.json'))
+              assert pkg['name'] == m['id'] and pkg['version'] == m['version'] and pkg['mguAppStartType'] == 'manually'
+              assert 'package/javascript/app.js' in t.getnames()
+              assert not any('/node_modules/oap-sdk/' in e.name for e in entries)
+          icon = out/'cjt_id7_fullmap.png'; shutil.copyfile(app/'icon.png',icon)
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          meta = dict(title=m['title'], description=m['description'], author=m['vendor'], icon=icon.name, iconSha256=sha(icon))
+          component = dict(meta, id=m['id'], kind='app', version=m['version'], mguHmi=m['mguHmi'], requires={}, uninstallable=True, artifact=dict(name=name,size=p.stat().st_size,sha256=sha(p),url='https://github.com/Cjt131222/ID7-FullMap/releases/download/fullmap-dev-v0.17.0/'+name))
+          (out/'catalog.json').write_text(json.dumps(dict(schema=2,components=[component]),indent=2)+'\n')
+          (out/'mgu-store.json').write_text(json.dumps(dict(apps={m['id']:meta}),indent=2)+'\n')
+          (out/'README.txt').write_text('Development shell only. Draft catalogue URL is not published. Do not install yet. No hardware validation.\n')
+          print('Validated',len(entries),'archive entries;',p.stat().st_size,'bytes;',sha(p))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fullmap-development-review
+          path: fullmap-build-review/
+          if-no-files-found: error
