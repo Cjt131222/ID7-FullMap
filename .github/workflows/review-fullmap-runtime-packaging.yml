@@ -27,18 +27,28 @@ jobs:
             test ! -e "apps/cjt_id7_fullmap/$module.js"
             cp "native/id7-fullmap/$module.js" "apps/cjt_id7_fullmap/$module.js"
           done
+      - name: Stage candidate version (runner only)
+        run: |
+          python3 - <<'PYVERSION'
+          import json, pathlib
+          p = pathlib.Path('apps/cjt_id7_fullmap/app.json')
+          m = json.loads(p.read_text())
+          assert m['version'] in ('0.17.0', '0.17.1')
+          m['version'] = '0.17.1'
+          p.write_text(json.dumps(m, indent=2) + '\n')
+          PYVERSION
       - name: Build development shell
         run: |
           node --check apps/cjt_id7_fullmap/main.js
           node --check apps/cjt_id7_fullmap/settings.js
           python3 vendor/cauliflowermossgrape-idrive7-apps/kit/tools/build.py --app-root . --language en --omit-sdk cjt_id7_fullmap
-      - name: Validate package and generate draft catalogue
+      - name: Validate candidate archive
         run: |
           python3 - <<'PY'
           import json, pathlib, hashlib, tarfile, shutil
           app = pathlib.Path('apps/cjt_id7_fullmap')
           m = json.loads((app/'app.json').read_text())
-          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.17.0'
+          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.17.1'
           assert m['autostart'] is False and m['startType'] == 'manually' and m['signals'] == {}
           name = m['id'] + '@' + m['version'] + '.tgz'
           out = pathlib.Path('fullmap-build-review'); out.mkdir(exist_ok=True)
@@ -53,18 +63,21 @@ jobs:
               for module in ('runtime_diagnostics', 'runtime_startup_guard', 'runtime_application_lifecycle'):
                   source = pathlib.Path('native/id7-fullmap') / (module + '.js')
                   assert t.extractfile('package/javascript/' + module + '.js').read() == source.read_bytes()
+          digest = hashlib.sha256(p.read_bytes()).hexdigest()
+          (out/'validation.json').write_text(json.dumps(dict(version=m['version'], sha256=digest, size=p.stat().st_size, entries=len(entries), hardwareVerified=False), indent=2))
           print('Runtime module archive bytes verified')
           PY
       - name: Verify archived modules load without MGU
         run: |
           mkdir -p /tmp/fullmap-runtime-review
-          tar -xzf fullmap-build-review/cjt_id7_fullmap@0.17.0.tgz -C /tmp/fullmap-runtime-review
+          tar -xzf fullmap-build-review/cjt_id7_fullmap@0.17.1.tgz -C /tmp/fullmap-runtime-review
           node -e "const m = require('/tmp/fullmap-runtime-review/package/javascript/runtime_application_lifecycle'); require('assert').strictEqual(typeof m.create, 'function'); m.create().snapshot()"
       - name: Test packaged entry point with mock MGU
         run: node native/id7-fullmap/test_mgu_entry_point.js /tmp/fullmap-runtime-review/package/javascript
       - name: Upload review report only
         run: |
           mkdir -p runtime-review
+          cp fullmap-build-review/validation.json runtime-review/
           printf '%s\n' 'Runtime packaging verified. No installable artifact published. Hardware unverified.' > runtime-review/README.txt
       - uses: actions/upload-artifact@v4
         with:
