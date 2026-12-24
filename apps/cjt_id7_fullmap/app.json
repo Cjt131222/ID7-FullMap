@@ -7,16 +7,153 @@
   "loggingId": "CJFM",
   "autostart": false,
   "startType": "manually",
-  "mguHmi": ["ID7"],
+  "mguHmi": [
+    "ID7"
+  ],
   "signals": {},
-  "screens": [{
-    "name": "MAIN",
-    "kind": "menu",
-    "title": "ID7-FullMap",
-    "settings": false,
-    "repoLink": false,
-    "items": [["tworow", "STATUS_SUMMARY", "Development status"]]
-  }],
-  "settings": [],
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "menu",
+      "title": "ID7-FullMap",
+      "settings": true,
+      "repoLink": false,
+      "items": [
+        [
+          "tworow",
+          "STATUS_SUMMARY",
+          "Development status"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "gaugeTheme",
+      "label": "Gauge theme",
+      "type": "choice",
+      "default": "0",
+      "options": [
+        [
+          "0",
+          "Luxury Hybrid"
+        ],
+        [
+          "1",
+          "Minimalist FullMap"
+        ],
+        [
+          "2",
+          "Modern BMW"
+        ],
+        [
+          "3",
+          "Classic Digital"
+        ],
+        [
+          "4",
+          "Executive FullView"
+        ]
+      ]
+    },
+    {
+      "key": "initialBcMode",
+      "label": "Initial BC mode",
+      "type": "choice",
+      "default": "0",
+      "options": [
+        [
+          "0",
+          "Standard"
+        ],
+        [
+          "1",
+          "Music"
+        ],
+        [
+          "2",
+          "G-Force"
+        ],
+        [
+          "3",
+          "Trip Data"
+        ],
+        [
+          "4",
+          "Fuel Economy"
+        ],
+        [
+          "5",
+          "Sport Displays"
+        ]
+      ]
+    },
+    {
+      "key": "fullMap",
+      "label": "Full-width navigation preference",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "music",
+      "label": "Music metadata preference",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "artwork",
+      "label": "Album artwork preference (not active)",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "appearance",
+      "label": "Appearance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Automatic"
+        ],
+        [
+          "day",
+          "Day"
+        ],
+        [
+          "night",
+          "Night"
+        ]
+      ]
+    },
+    {
+      "key": "accent",
+      "label": "Accent color",
+      "type": "choice",
+      "default": "#69c8ff",
+      "options": [
+        [
+          "#69c8ff",
+          "Blue"
+        ],
+        [
+          "#f3f7fc",
+          "White"
+        ],
+        [
+          "#55e6d1",
+          "Teal"
+        ],
+        [
+          "#b9c5d2",
+          "Silver"
+        ],
+        [
+          "#ff5555",
+          "Red"
+        ]
+      ]
+    }
+  ],
   "config": {}
 }
