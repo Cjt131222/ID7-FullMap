@@ -21,7 +21,7 @@ jobs:
           python-version: '3.11'
       - name: Stage runtime modules from tested sources
         run: |
-          for module in runtime_diagnostics runtime_startup_guard runtime_application_lifecycle; do
+          for module in runtime_diagnostics runtime_startup_guard runtime_application_lifecycle native_bmw_signal_mapping native_bmw_telemetry_source native_bmw_runtime_adapter native_bmw_drivetrain_adapter native_bmw_energy_mapping native_bmw_energy_session native_bmw_energy_display native_bmw_bc_mapping native_bmw_bc_subscription native_bmw_bc_runtime native_bmw_runtime_supervisor native_bmw_application_session; do
             node --check "native/id7-fullmap/$module.js"
             node "native/id7-fullmap/test_$module.js"
             test ! -e "apps/cjt_id7_fullmap/$module.js"
@@ -33,8 +33,8 @@ jobs:
           import json, pathlib
           p = pathlib.Path('apps/cjt_id7_fullmap/app.json')
           m = json.loads(p.read_text())
-          assert m['version'] in ('0.17.0', '0.17.1')
-          m['version'] = '0.17.1'
+          assert m['version'] in ('0.17.0', '0.17.1', '0.18.0')
+          m['version'] = '0.18.0'
           p.write_text(json.dumps(m, indent=2) + '\n')
           PYVERSION
       - name: Build development shell
@@ -48,7 +48,7 @@ jobs:
           import json, pathlib, hashlib, tarfile, shutil
           app = pathlib.Path('apps/cjt_id7_fullmap')
           m = json.loads((app/'app.json').read_text())
-          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.17.1'
+          assert m['id'] == 'cjt_id7_fullmap' and m['version'] == '0.18.0'
           assert m['autostart'] is False and m['startType'] == 'manually' and m['signals'] == {}
           name = m['id'] + '@' + m['version'] + '.tgz'
           out = pathlib.Path('fullmap-build-review'); out.mkdir(exist_ok=True)
@@ -60,29 +60,33 @@ jobs:
               assert pkg['name'] == m['id'] and pkg['version'] == m['version'] and pkg['mguAppStartType'] == 'manually'
               assert 'package/javascript/app.js' in t.getnames()
               assert not any('/node_modules/oap-sdk/' in e.name for e in entries)
-              for module in ('runtime_diagnostics', 'runtime_startup_guard', 'runtime_application_lifecycle'):
+              for module in ('runtime_diagnostics', 'runtime_startup_guard', 'runtime_application_lifecycle', 'native_bmw_signal_mapping', 'native_bmw_telemetry_source', 'native_bmw_runtime_adapter', 'native_bmw_drivetrain_adapter', 'native_bmw_energy_mapping', 'native_bmw_energy_session', 'native_bmw_energy_display', 'native_bmw_bc_mapping', 'native_bmw_bc_subscription', 'native_bmw_bc_runtime', 'native_bmw_runtime_supervisor', 'native_bmw_application_session'):
                   source = pathlib.Path('native/id7-fullmap') / (module + '.js')
                   assert t.extractfile('package/javascript/' + module + '.js').read() == source.read_bytes()
           digest = hashlib.sha256(p.read_bytes()).hexdigest()
-          (out/'validation.json').write_text(json.dumps(dict(version=m['version'], sha256=digest, size=p.stat().st_size, entries=len(entries), hardwareVerified=False), indent=2))
+          (out/'validation.json').write_text(json.dumps(dict(version=m['version'], sha256=digest, size=p.stat().st_size, entries=len(entries), hardwareVerified=False, commit=__import__('os').environ['GITHUB_SHA'], entryPointSimulationIntegrated=False), indent=2))
           print('Runtime module archive bytes verified')
           PY
       - name: Verify archived modules load without MGU
         run: |
           mkdir -p /tmp/fullmap-runtime-review
-          tar -xzf fullmap-build-review/cjt_id7_fullmap@0.17.1.tgz -C /tmp/fullmap-runtime-review
+          tar -xzf fullmap-build-review/cjt_id7_fullmap@0.18.0.tgz -C /tmp/fullmap-runtime-review
           node -e "const m = require('/tmp/fullmap-runtime-review/package/javascript/runtime_application_lifecycle'); require('assert').strictEqual(typeof m.create, 'function'); m.create().snapshot()"
+      - name: Test archived application session offline
+        run: |
+          cp native/id7-fullmap/test_native_bmw_application_session.js /tmp/fullmap-runtime-review/package/javascript/
+          node /tmp/fullmap-runtime-review/package/javascript/test_native_bmw_application_session.js
       - name: Test packaged entry point with mock MGU
         run: node native/id7-fullmap/test_mgu_entry_point.js /tmp/fullmap-runtime-review/package/javascript
       - name: Stage private candidate review artifact
         run: |
           mkdir -p runtime-review
           cp fullmap-build-review/validation.json runtime-review/
-          cp fullmap-build-review/cjt_id7_fullmap@0.17.1.tgz runtime-review/
+          cp fullmap-build-review/cjt_id7_fullmap@0.18.0.tgz runtime-review/
           printf '%s\n' 'Development candidate for offline review only. No GitHub release published. Do not install. Hardware unverified.' > runtime-review/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: fullmap-runtime-candidate-review
+          name: fullmap-v0.18.0-candidate-review
           path: runtime-review/
           if-no-files-found: error
           retention-days: 7
