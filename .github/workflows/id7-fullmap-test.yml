@@ -672,6 +672,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_energy_display.js
 
+      - name: Check BC runtime syntax
+        run: node --check native_bmw_bc_runtime.js
+
+      - name: Check BC runtime test syntax
+        run: node --check test_native_bmw_bc_runtime.js
+
+      - name: Import BC runtime
+        run: node -e "require('./native_bmw_bc_runtime')"
+
+      - name: BC runtime regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_bc_runtime.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.18.0 development"
