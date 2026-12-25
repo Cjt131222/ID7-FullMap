@@ -659,6 +659,19 @@ jobs:
       - name: Energy session regression tests
         run: node test_native_bmw_energy_session.js
 
+      - name: Check energy display syntax
+        run: node --check native_bmw_energy_display.js
+
+      - name: Check energy display test syntax
+        run: node --check test_native_bmw_energy_display.js
+
+      - name: Import energy display
+        run: node -e "require('./native_bmw_energy_display')"
+
+      - name: Energy display regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_energy_display.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.18.0 development"
