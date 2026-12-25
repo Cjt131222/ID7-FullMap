@@ -685,6 +685,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_bmw_bc_runtime.js
 
+      - name: BMW runtime supervisor syntax
+        run: node --check native_bmw_runtime_supervisor.js
+
+      - name: BMW runtime supervisor test syntax
+        run: node --check test_native_bmw_runtime_supervisor.js
+
+      - name: Import BMW runtime supervisor
+        run: node -e "require('./native_bmw_runtime_supervisor')"
+
+      - name: BMW runtime supervisor regression tests
+        timeout-minutes: 2
+        run: node test_native_bmw_runtime_supervisor.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.18.0 development"
