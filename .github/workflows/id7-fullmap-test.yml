@@ -724,6 +724,19 @@ jobs:
         timeout-minutes: 2
         run: node test_native_render_capabilities.js
 
+      - name: Check native gauge plan syntax
+        run: node --check native_gauge_plan.js
+
+      - name: Check native gauge plan test syntax
+        run: node --check test_native_gauge_plan.js
+
+      - name: Import native gauge plan
+        run: node -e "require('./native_gauge_plan')"
+
+      - name: Test native gauge plan
+        timeout-minutes: 2
+        run: node test_native_gauge_plan.js
+
       - name: Test completion summary
         run: |
           echo "ID7-FullMap v0.19.0 development"
